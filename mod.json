@@ -6,13 +6,13 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "developer": "gio-maker2247",
-  "description": "Style and feature driven block recoloring. Applies coordinated palettes directly to selected blocks without spawning extra objects.",
+  "description": "Procedural multi-layer block decoration. Generates non-gameplay decoration pieces from selected solid blocks using STYLE and FEATURE presets.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
-      "description": "Choose the visual theme. Its coordinated color palette is selected internally by the mod.",
+      "description": "Choose the overall visual theme. The mod selects coordinated internal color channels.",
       "type": "string",
       "default": "AI Neon",
       "options": [
@@ -27,7 +27,7 @@
     },
     "feature-preset": {
       "name": "FEATURE",
-      "description": "Choose the visual treatment; the code maps STYLE + FEATURE to a matching color palette.",
+      "description": "Choose the generated block treatment.",
       "type": "string",
       "default": "Glow",
       "options": [
@@ -38,19 +38,19 @@
         "Minimal"
       ]
     },
-    "auto-colorize": {
-      "name": "Auto Apply Palette",
-      "description": "Apply the selected STYLE + FEATURE palette to the existing base and detail color channels of selected solid blocks.",
+    "low-detail": {
+      "name": "Low Detail Mode",
+      "description": "Generate fewer decoration pieces for better performance on mobile.",
       "type": "bool",
-      "default": true
+      "default": false
     },
     "max-blocks-per-run": {
       "name": "Maximum Blocks Per Run",
-      "description": "Maximum selected solid blocks processed in one operation. Large values may be slow on mobile.",
+      "description": "Maximum selected solid blocks decorated in one operation. The default is tuned for Android.",
       "type": "int",
-      "default": 500,
+      "default": 250,
       "min": 1,
-      "max": 5000
+      "max": 500
     }
   }
 }
