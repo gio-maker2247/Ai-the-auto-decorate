@@ -1,4 +1,4 @@
-name: Compila AI AUTO DECORATOR
+name: Build AI AUTO DECORATOR Android Alpha
 
 on:
   workflow_dispatch:
@@ -6,22 +6,29 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build Android64
     runs-on: ubuntu-latest
     steps:
-      - name: Scarica il progetto
+      - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Compila la mod
-        uses: geode-sdk/build-geode-mod@main
+      - name: Build Geode mod
         id: build
+        uses: geode-sdk/build-geode-mod@main
         with:
           sdk: given
+          target: Android64
           configure-args: -DCMAKE_UNITY_BUILD=OFF
 
-      - name: Salva il file compilato
+      - name: Upload installable Geode package
         uses: actions/upload-artifact@v4
         with:
-          name: AI-AUTO-DECORATOR
-          path: ${{ steps.build.outputs.build-output }}
+          name: AI-AUTO-DECORATOR-Android64
+          path: ${{ steps.build.outputs.build-output }}/**/*.geode
+          if-no-files-found: error
+          retention-days: 30
