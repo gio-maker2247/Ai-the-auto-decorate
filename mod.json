@@ -6,7 +6,21 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "developer": "gio-maker2247",
-  "description": "Decoratore automatico per Geometry Dash."
+  "description": "Procedural decoration alpha for selected Geometry Dash blocks.",
+  "settings": {
+    "style-prompt": {
+      "name": "Decoration Style",
+      "description": "Style hint. Cyberpunk/neon, fantasy, anime and Minecraft keywords select different level color channels. Other text uses the neon palette.",
+      "type": "string",
+      "default": "Cyberpunk neon"
+    },
+    "low-detail": {
+      "name": "Low Detail Mode",
+      "description": "Creates one outline per selected block instead of an outline plus a shine detail.",
+      "type": "bool",
+      "default": false
+    }
+  }
 }
