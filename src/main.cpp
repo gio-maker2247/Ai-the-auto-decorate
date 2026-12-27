@@ -40,26 +40,52 @@ static void appendObject(std::ostringstream& out, int id, float x, float y,
 }
 static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
     const Palette& p, const std::string& rawFeature, bool low, int n) {
-    const auto feature=lower(rawFeature); const auto pos=source->getPosition();
+    const auto feature=lower(rawFeature);
+    const auto pos=source->getPosition();
     const float sx=std::max(0.1f,source->m_scaleX), sy=std::max(0.1f,source->m_scaleY);
     const float rot=source->getRotation();
-    appendObject(out,467,pos.x,pos.y,sx,sy,rot,p.mainColor,p.detailColor,2);
-    if(feature.find("minimal")!=std::string::npos) {
-        appendObject(out,485,pos.x,pos.y,sx*.48f,sy*.48f,rot,p.detailColor,p.accentColor,3); return;
+    const float phase=static_cast<float>(n%4);
+    const int accent=(n%3==0)?p.accentColor:p.detailColor;
+
+    // Separate visual shell: the selected gameplay block is never edited.
+    // These are decoration-only object records; no gameplay block is cloned.
+    appendObject(out,467,pos.x,pos.y,sx*1.04f,sy*1.04f,rot,p.mainColor,p.detailColor,2);
+    appendObject(out,496,pos.x,pos.y,sx*.88f,sy*.88f,rot,p.detailColor,accent,3);
+
+    if (feature.find("minimal") != std::string::npos) {
+        appendObject(out,485,pos.x,pos.y,sx*.58f,sy*.58f,rot,accent,p.mainColor,4);
+        return;
     }
-    appendObject(out,496,pos.x,pos.y,sx*.82f,sy*.82f,rot,p.detailColor,p.accentColor,3);
-    if(feature.find("crystal")!=std::string::npos) {
-        appendObject(out,n%2?486:485,pos.x,pos.y,sx*.64f,sy*.64f,rot,p.accentColor,p.mainColor,4);
-        if(!low) appendObject(out,1020,pos.x,pos.y,sx*.28f,sy*.28f,-rot,p.detailColor,p.accentColor,5);
-    } else if(feature.find("ornate")!=std::string::npos) {
-        appendObject(out,n%2?486:485,pos.x,pos.y,sx*.56f,sy*.56f,rot,p.accentColor,p.detailColor,4);
-        if(!low) for(int s : {-1,1}) appendObject(out,86,pos.x+s*8.f*sx,pos.y+s*8.f*sy,sx*.18f,sy*.18f,0,p.accentColor,p.mainColor,5);
-    } else if(feature.find("tech")!=std::string::npos) {
-        appendObject(out,485,pos.x,pos.y,sx*.44f,sy*.44f,rot,p.detailColor,p.accentColor,4);
-        if(!low) appendObject(out,86,pos.x+((n%2)?-10.f:10.f)*sx,pos.y+10.f*sy,sx*.20f,sy*.20f,0,p.accentColor,p.detailColor,5);
-    } else {
-        appendObject(out,n%2?486:485,pos.x,pos.y,sx*.52f,sy*.52f,rot,p.detailColor,p.accentColor,4);
-        if(!low) appendObject(out,1020,pos.x,pos.y,sx*.34f,sy*.34f,-rot,p.accentColor,p.detailColor,5);
+
+    // Central emblem and inset create a more deliberate layered face.
+    appendObject(out,(n%2)?486:485,pos.x,pos.y,sx*.62f,sy*.62f,rot,accent,p.mainColor,4);
+    if (!low) {
+        appendObject(out,1020,pos.x,pos.y,sx*.34f,sy*.34f,-rot,p.mainColor,accent,5);
+
+        if (feature.find("ornate") != std::string::npos) {
+            // Four small corner accents; avoid gameplay-object ID 86.
+            for (int sxSign : {-1,1}) for (int sySign : {-1,1}) {
+                appendObject(out,485,
+                    pos.x+sxSign*9.f*sx,pos.y+sySign*9.f*sy,
+                    sx*.16f,sy*.16f,rot,accent,p.detailColor,6);
+            }
+        } else if (feature.find("tech") != std::string::npos) {
+            // Offset circuit nodes alternate to keep adjacent blocks varied.
+            const float side=(n%2)?-1.f:1.f;
+            appendObject(out,486,pos.x+side*10.f*sx,pos.y+8.f*sy,
+                sx*.20f,sy*.20f,rot,p.mainColor,accent,6);
+            appendObject(out,485,pos.x-side*10.f*sx,pos.y-8.f*sy,
+                sx*.16f,sy*.16f,-rot,accent,p.detailColor,6);
+        } else if (feature.find("crystal") != std::string::npos) {
+            appendObject(out,486,pos.x+((n%2)?7.f:-7.f)*sx,pos.y,
+                sx*.24f,sy*.42f,rot+45.f,p.mainColor,accent,6);
+        } else {
+            // Glow/standard: four compact light points around the center.
+            appendObject(out,485,pos.x+9.f*sx,pos.y+9.f*sy,
+                sx*.15f,sy*.15f,rot,accent,p.mainColor,6);
+            appendObject(out,485,pos.x-9.f*sx,pos.y-9.f*sy,
+                sx*.15f,sy*.15f,rot,p.mainColor,accent,6);
+        }
     }
 }
 }
@@ -114,7 +140,7 @@ class AIADSettingsPanel : public CCLayerColor {
     }
     void onLimitUp(CCObject*) {
         int v=Mod::get()->getSettingValue<int>("max-blocks-per-run");
-        Mod::get()->setSettingValue<int>("max-blocks-per-run",std::min(5000,v+25)); refreshValues();
+        Mod::get()->setSettingValue<int>("max-blocks-per-run",std::min(500,v+25)); refreshValues();
     }
     void onClose(CCObject*) { this->removeFromParentAndCleanup(true); }
 public:
@@ -195,6 +221,6 @@ class $modify(AIAD_EditorUI, EditorUI) {
             object->m_isDecoration=true; object->m_isDecoration2=true; object->m_isNoTouch=true;
         }
         FLAlertLayer::create("AI AUTO DECORATOR",
-            fmt::format("AI STYLE APPLIED\n\nBlocks styled: {}\nDecoration layers: {}\nSTYLE: {}\nFEATURE: {}\n\nOriginal block collision and geometry are unchanged.",processed,generated->count(),style,feature),"OK")->show();
+            fmt::format("AI STYLE APPLIED\n\nBlocks styled: {}\nDecoration layers: {}\nSTYLE: {}\nFEATURE: {}\n\nOriginal blocks and collisions are untouched. Generated pieces are decoration-only.",processed,generated->count(),style,feature),"OK")->show();
     }
 };
