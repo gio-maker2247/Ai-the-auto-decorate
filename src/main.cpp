@@ -68,10 +68,27 @@ class $modify(AIAD_EditorUI, EditorUI) {
             return false;
         }
 
-        auto menu = CCMenu::create();
-        menu->setID("ai-auto-decorator-menu"_spr);
+        // Attach directly to Geometry Dash's playback toolbar. This is the
+        // same toolbar used by Layout Generator, so the button sits beside it
+        // instead of floating over the editor at a device-dependent position.
+        auto menu = this->getChildByID("playback-menu");
+        if (!menu) {
+            log::warn("[AI AUTO DECORATOR] playback-menu not found");
+            return true;
+        }
 
-        auto sprite = ButtonSprite::create("AUTO DECORATE");
+        auto sprite = ButtonSprite::create(
+            "AUTO DECORATE",
+            150,
+            0,
+            0.65f,
+            false,
+            "bigFont.fnt",
+            "GJ_button_04.png",
+            30.f
+        );
+        sprite->setScale(0.90f);
+
         auto button = CCMenuItemSpriteExtra::create(
             sprite,
             this,
@@ -80,10 +97,8 @@ class $modify(AIAD_EditorUI, EditorUI) {
 
         button->setID("ai-auto-decorator-button"_spr);
         menu->addChild(button);
-
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
-        menu->setPosition({winSize.width - 100.f, 55.f});
-        this->addChild(menu, 999);
+        m_uiItems->addObject(button);
+        menu->updateLayout();
 
         return true;
     }
