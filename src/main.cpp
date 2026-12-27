@@ -39,53 +39,72 @@ static void appendObject(std::ostringstream& out, int id, float x, float y,
     number(out,sy); out << ";";
 }
 static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
-    const Palette& p, const std::string& rawFeature, bool low, int n) {
-    const auto feature=lower(rawFeature);
-    const auto pos=source->getPosition();
-    const float sx=std::max(0.1f,source->m_scaleX), sy=std::max(0.1f,source->m_scaleY);
-    const float rot=source->getRotation();
-    const float phase=static_cast<float>(n%4);
-    const int accent=(n%3==0)?p.accentColor:p.detailColor;
+    const Palette& palette, const std::string& rawFeature, bool lowDetail, int variation) {
+    const auto feature = lower(rawFeature);
+    const auto pos = source->getPosition();
+    const float sx = std::max(0.1f, source->m_scaleX);
+    const float sy = std::max(0.1f, source->m_scaleY);
+    const float rotation = source->getRotation();
 
-    // Separate visual shell: the selected gameplay block is never edited.
-    // These are decoration-only object records; no gameplay block is cloned.
-    appendObject(out,467,pos.x,pos.y,sx*1.04f,sy*1.04f,rot,p.mainColor,p.detailColor,2);
-    appendObject(out,496,pos.x,pos.y,sx*.88f,sy*.88f,rot,p.detailColor,accent,3);
+    // Outer silhouette and inset frame form the block's decorated body.
+    appendObject(out, 467, pos.x, pos.y, sx, sy, rotation,
+        palette.mainColor, palette.detailColor, 2);
 
     if (feature.find("minimal") != std::string::npos) {
-        appendObject(out,485,pos.x,pos.y,sx*.58f,sy*.58f,rot,accent,p.mainColor,4);
+        appendObject(out, 485, pos.x, pos.y, sx * 0.48f, sy * 0.48f,
+            rotation, palette.detailColor, palette.accentColor, 3);
         return;
     }
 
-    // Central emblem and inset create a more deliberate layered face.
-    appendObject(out,(n%2)?486:485,pos.x,pos.y,sx*.62f,sy*.62f,rot,accent,p.mainColor,4);
-    if (!low) {
-        appendObject(out,1020,pos.x,pos.y,sx*.34f,sy*.34f,-rot,p.mainColor,accent,5);
+    appendObject(out, 496, pos.x, pos.y, sx * 0.82f, sy * 0.82f,
+        rotation, palette.detailColor, palette.accentColor, 3);
 
-        if (feature.find("ornate") != std::string::npos) {
-            // Four small corner accents; avoid gameplay-object ID 86.
-            for (int sxSign : {-1,1}) for (int sySign : {-1,1}) {
-                appendObject(out,485,
-                    pos.x+sxSign*9.f*sx,pos.y+sySign*9.f*sy,
-                    sx*.16f,sy*.16f,rot,accent,p.detailColor,6);
-            }
-        } else if (feature.find("tech") != std::string::npos) {
-            // Offset circuit nodes alternate to keep adjacent blocks varied.
-            const float side=(n%2)?-1.f:1.f;
-            appendObject(out,486,pos.x+side*10.f*sx,pos.y+8.f*sy,
-                sx*.20f,sy*.20f,rot,p.mainColor,accent,6);
-            appendObject(out,485,pos.x-side*10.f*sx,pos.y-8.f*sy,
-                sx*.16f,sy*.16f,-rot,accent,p.detailColor,6);
-        } else if (feature.find("crystal") != std::string::npos) {
-            appendObject(out,486,pos.x+((n%2)?7.f:-7.f)*sx,pos.y,
-                sx*.24f,sy*.42f,rot+45.f,p.mainColor,accent,6);
-        } else {
-            // Glow/standard: four compact light points around the center.
-            appendObject(out,485,pos.x+9.f*sx,pos.y+9.f*sy,
-                sx*.15f,sy*.15f,rot,accent,p.mainColor,6);
-            appendObject(out,485,pos.x-9.f*sx,pos.y-9.f*sy,
-                sx*.15f,sy*.15f,rot,p.mainColor,accent,6);
+    if (feature.find("crystal") != std::string::npos) {
+        appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
+            sx * 0.64f, sy * 0.64f, rotation, palette.accentColor,
+            palette.mainColor, 4);
+        if (!lowDetail) {
+            appendObject(out, 1020, pos.x, pos.y, sx * 0.28f, sy * 0.28f,
+                -rotation, palette.detailColor, palette.accentColor, 5);
         }
+        return;
+    }
+
+    if (feature.find("ornate") != std::string::npos) {
+        appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
+            sx * 0.56f, sy * 0.56f, rotation, palette.accentColor,
+            palette.detailColor, 4);
+        if (!lowDetail) {
+            const float side = variation % 2 == 0 ? 1.f : -1.f;
+            appendObject(out, 86, pos.x + side * 8.f * sx, pos.y + 8.f * sy,
+                sx * 0.18f, sy * 0.18f, 0.f, palette.accentColor,
+                palette.mainColor, 5);
+            appendObject(out, 86, pos.x - side * 8.f * sx, pos.y - 8.f * sy,
+                sx * 0.18f, sy * 0.18f, 0.f, palette.accentColor,
+                palette.mainColor, 5);
+        }
+        return;
+    }
+
+    if (feature.find("tech") != std::string::npos) {
+        appendObject(out, 485, pos.x, pos.y, sx * 0.44f, sy * 0.44f,
+            rotation, palette.detailColor, palette.accentColor, 4);
+        if (!lowDetail) {
+            const float side = variation % 2 == 0 ? 1.f : -1.f;
+            appendObject(out, 86, pos.x + side * 10.f * sx, pos.y + 10.f * sy,
+                sx * 0.20f, sy * 0.20f, 0.f, palette.accentColor,
+                palette.detailColor, 5);
+        }
+        return;
+    }
+
+    // Glow/default treatment.
+    appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
+        sx * 0.52f, sy * 0.52f, rotation,
+        palette.detailColor, palette.accentColor, 4);
+    if (!lowDetail) {
+        appendObject(out, 1020, pos.x, pos.y, sx * 0.34f, sy * 0.34f,
+            -rotation, palette.accentColor, palette.detailColor, 5);
     }
 }
 }
@@ -158,11 +177,11 @@ public:
         panel->setContentSize({win.width*0.82f,win.height*0.78f});
         panel->setPosition({win.width/2,win.height/2}); this->addChild(panel);
         addLabel("AI AUTO DECORATOR",win.width/2,win.height*.82f,.62f);
-        addLabel("Choose a theme - the decorator builds its own color palette",win.width/2,win.height*.765f,.30f);
+        addLabel("NEON BLOCK DESIGN SYSTEM",win.width/2,win.height*.765f,.34f);
         addLabel("STYLE",win.width*.32f,win.height*.68f,.42f);
         addLabel("FEATURE",win.width*.32f,win.height*.54f,.42f);
-        addLabel("DETAIL",win.width*.32f,win.height*.40f,.42f);
-        addLabel("PERFORMANCE",win.width*.32f,win.height*.27f,.34f);
+        addLabel("LOW DETAIL",win.width*.32f,win.height*.40f,.42f);
+        addLabel("BLOCK LIMIT",win.width*.32f,win.height*.27f,.42f);
         m_styleLabel=CCLabelBMFont::create("AI Neon","goldFont.fnt"); m_styleLabel->setScale(.52f); m_styleLabel->setPosition({win.width*.52f,win.height*.68f}); this->addChild(m_styleLabel);
         m_featureLabel=CCLabelBMFont::create("Glow","goldFont.fnt"); m_featureLabel->setScale(.52f); m_featureLabel->setPosition({win.width*.52f,win.height*.54f}); this->addChild(m_featureLabel);
         m_detailLabel=CCLabelBMFont::create("LOW DETAIL: OFF","goldFont.fnt"); m_detailLabel->setScale(.42f); m_detailLabel->setPosition({win.width*.52f,win.height*.40f}); this->addChild(m_detailLabel);
@@ -175,7 +194,7 @@ public:
         addButton(menu,"TOGGLE",menu_selector(AIADSettingsPanel::onDetail),win.width*.75f,win.height*.40f,.42f);
         addButton(menu,"-",menu_selector(AIADSettingsPanel::onLimitDown),win.width*.40f,win.height*.27f);
         addButton(menu,"+",menu_selector(AIADSettingsPanel::onLimitUp),win.width*.64f,win.height*.27f);
-        addButton(menu,"APPLY",menu_selector(AIADSettingsPanel::onClose),win.width*.43f,win.height*.17f,.62f);
+        addButton(menu,"DONE",menu_selector(AIADSettingsPanel::onClose),win.width*.525f,win.height*.17f,.62f);
         addButton(menu,"CLOSE",menu_selector(AIADSettingsPanel::onClose),win.width*.62f,win.height*.17f,.62f);
         refreshValues(); return true;
     }
