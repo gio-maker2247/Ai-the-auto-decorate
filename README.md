@@ -1,21 +1,24 @@
 # AI AUTO DECORATOR
 
-A Geode mod for Geometry Dash 2.2091. The Android64 alpha adds configurable procedural decoration to selected solid blocks in the level editor.
+![AI AUTO DECORATOR neon cover](logo.svg)
 
-## Alpha 0.5.0
+A Geode mod for Geometry Dash 2.2091 (Android64). The project is evolving from vanilla-object decoration toward original, persistent custom editor objects with a coordinated neon visual identity.
 
-- Adds compact `AUTO DECORATE` and `SETTINGS` buttons side by side in the editor toolbar.
-- `SETTINGS` displays the active configuration and explains where to edit it in Geode's mod settings.
-- Adds configurable style hint, Automatic Style, Auto Colorize Blocks, Low Detail Mode and Maximum Blocks Per Run.
-- Automatic Style cycles coordinated palettes across selected blocks; manual mode uses the chosen style hint.
-- Auto Colorize Blocks recolors selected solid blocks and adds layered decoration pieces.
-- Raises the default per-run cap from 80 to 250, configurable up to 5,000. Large selections can be slow on mobile and should be tested in stages.
-- Generated decoration objects are no-touch; the original block geometry and gameplay collision shapes are not intentionally changed.
+## Current release
 
-## Important limitations
+Version 0.6.5 is the latest installable Android64 build. It still uses vanilla decoration object IDs for its generated layers; it does **not** yet deliver fully original custom block objects. The new neon cover artwork is included in this repository as `logo.svg`.
 
-This is a procedural graphics alpha, not a connected generative-AI service. Style selection uses preset palettes and procedural motifs, not bespoke AI-generated geometry. Only selected solid blocks are supported. Spikes, triggers, backgrounds and other object types are not decorated yet. Please test on a copy of a level first; verify colors, performance and undo behavior in the editor before using the result in a published level.
+## Next development target
+
+- Create original block artwork with a layered cyan/magenta neon shell, beveled frame, central core and glow.
+- Keep gameplay collision geometry independent from the visual artwork.
+- Make generated objects persist after saving and reopening a level.
+- Expand the in-editor STYLE / FEATURE panel and mobile-friendly controls.
+
+## Important technical note
+
+A visual overlay drawn only in the editor would disappear or fail to serialize correctly. Persistent custom objects require a compatible custom-object registration and save/load path. Until that is integrated and tested on Android64, the project must not claim that its blocks are fully custom or independent of vanilla object IDs.
 
 ## Build
 
-Pushes to `main` trigger the Android64 GitHub Actions build. Download the `AI-AUTO-DECORATOR-ALPHA` artifact from the latest successful workflow run and install the included `.geode` file with Geode.
+Pushes to `main` trigger the Android64 GitHub Actions build. Use the installable `.geode` artifact from a successful workflow run.
