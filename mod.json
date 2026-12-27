@@ -6,39 +6,49 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "developer": "gio-maker2247",
-  "description": "Configurable procedural decoration with compact editor controls, automatic palette selection and optional block recoloring.",
+  "description": "Style and feature driven block recoloring. Applies coordinated palettes directly to selected blocks without spawning extra objects.",
   "settings": {
     "style-prompt": {
-      "name": "Decoration Style",
-      "description": "Style preset when Automatic Style is OFF. Try Cyberpunk neon, Anime/Fate, Fantasy/Legendary, Minecraft, Fire or Ice.",
+      "name": "STYLE",
+      "description": "Choose the visual theme. Its coordinated color palette is selected internally by the mod.",
       "type": "string",
-      "default": "Cyberpunk neon"
+      "default": "AI Neon",
+      "options": [
+        "AI Neon",
+        "Cyberpunk",
+        "Anime",
+        "Fantasy",
+        "Minecraft",
+        "Fire",
+        "Ice"
+      ]
     },
-    "auto-style": {
-      "name": "Automatic Style",
-      "description": "Automatically cycles coordinated visual palettes across the selected blocks.",
-      "type": "bool",
-      "default": true
+    "feature-preset": {
+      "name": "FEATURE",
+      "description": "Choose the visual treatment; the code maps STYLE + FEATURE to a matching color palette.",
+      "type": "string",
+      "default": "Glow",
+      "options": [
+        "Glow",
+        "Tech",
+        "Ornate",
+        "Crystal",
+        "Minimal"
+      ]
     },
     "auto-colorize": {
-      "name": "Auto Colorize Blocks",
-      "description": "Also recolors selected blocks using the generated palette.",
+      "name": "Auto Apply Palette",
+      "description": "Apply the selected STYLE + FEATURE palette to the existing base and detail color channels of selected solid blocks.",
       "type": "bool",
       "default": true
-    },
-    "low-detail": {
-      "name": "Low Detail Mode",
-      "description": "Uses fewer decoration layers for better performance.",
-      "type": "bool",
-      "default": false
     },
     "max-blocks-per-run": {
       "name": "Maximum Blocks Per Run",
-      "description": "Maximum selected solid blocks decorated in one operation. Large values may be slow on mobile.",
+      "description": "Maximum selected solid blocks processed in one operation. Large values may be slow on mobile.",
       "type": "int",
-      "default": 250,
+      "default": 500,
       "min": 1,
       "max": 5000
     }
