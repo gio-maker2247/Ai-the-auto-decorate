@@ -15,5 +15,13 @@ jobs:
 
       - name: Compila la mod
         uses: geode-sdk/build-geode-mod@main
+        id: build
         with:
-          combine: true
+          sdk: given
+          configure-args: -DCMAKE_UNITY_BUILD=OFF
+
+      - name: Salva il file compilato
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-AUTO-DECORATOR
+          path: ${{ steps.build.outputs.build-output }}
