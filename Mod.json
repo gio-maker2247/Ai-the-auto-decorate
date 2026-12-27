@@ -1,0 +1,12 @@
+{
+  "geode": "5.0.0",
+  "gd": {
+    "win": "2.208",
+    "android": "2.208"
+  },
+  "id": "ai.decorator",
+  "name": "AI AUTO DECORATOR",
+  "version": "0.1.0",
+  "developer": "AI Decorator Team",
+  "description": "Decorazione automatica dei livelli di Geometry Dash."
+}
