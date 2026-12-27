@@ -2,9 +2,11 @@
 #include <Geode/modify/EditorUI.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <iomanip>
 #include <sstream>
 #include <string>
+#include <fmt/format.h>
 
 using namespace geode::prelude;
 
@@ -22,7 +24,7 @@ static Palette paletteForStyle(std::string style) {
     if (style.find("fantasy") != std::string::npos) return {4, 1};
     if (style.find("anime") != std::string::npos) return {2, 3};
     if (style.find("minecraft") != std::string::npos) return {3, 4};
-    return {1, 2}; // Cyberpunk / neon default
+    return {1, 2};
 }
 
 static void appendNumber(std::ostringstream& out, float value) {
@@ -32,7 +34,6 @@ static void appendNumber(std::ostringstream& out, float value) {
 static void appendOutline(std::ostringstream& out, GameObject* source, Palette palette) {
     auto pos = source->getPosition();
 
-    // Object 467 is Geometry Dash's non-solid Outline Square decoration.
     out << "1,467,2,";
     appendNumber(out, pos.x);
     out << ",3,";
@@ -51,7 +52,6 @@ static void appendOutline(std::ostringstream& out, GameObject* source, Palette p
 static void appendDetail(std::ostringstream& out, GameObject* source, Palette palette) {
     auto pos = source->getPosition();
 
-    // Object 1021 is a small rotating shine decoration, kept away from gameplay.
     out << "1,1021,2,";
     appendNumber(out, pos.x + 5.f * source->m_scaleX);
     out << ",3,";
@@ -91,11 +91,7 @@ class $modify(AIAD_EditorUI, EditorUI) {
     void onAIAutoDecorate(CCObject*) {
         auto selected = this->getSelectedObjects();
         if (!selected || selected->count() == 0) {
-            FLAlertLayer::create(
-                "AI AUTO DECORATOR",
-                "NO OBJECTS FOUND",
-                "OK"
-            )->show();
+            FLAlertLayer::create("AI AUTO DECORATOR", "NO OBJECTS FOUND", "OK")->show();
             return;
         }
 
@@ -112,9 +108,7 @@ class $modify(AIAD_EditorUI, EditorUI) {
                 continue;
             }
 
-            if (supportedBlocks >= MAX_BLOCKS_PER_RUN) {
-                break;
-            }
+            if (supportedBlocks >= MAX_BLOCKS_PER_RUN) break;
 
             ai_decorator::appendOutline(objectData, object, palette);
             if (!lowDetail) {
@@ -133,9 +127,7 @@ class $modify(AIAD_EditorUI, EditorUI) {
         }
 
         auto generated = m_editorLayer->createObjectsFromString(
-            objectData.str(),
-            false,
-            false
+            objectData.str(), false, false
         );
 
         if (!generated || generated->count() == 0) {
@@ -147,7 +139,6 @@ class $modify(AIAD_EditorUI, EditorUI) {
             return;
         }
 
-        // Defensive flags: generated objects are decorations and must not affect gameplay.
         for (auto object : CCArrayExt<GameObject*>(generated)) {
             if (!object) continue;
             object->m_isDecoration = true;
@@ -163,10 +154,6 @@ class $modify(AIAD_EditorUI, EditorUI) {
             lowDetail ? "LOW" : "HIGH"
         );
 
-        FLAlertLayer::create(
-            "AI AUTO DECORATOR",
-            message,
-            "OK"
-        )->show();
+        FLAlertLayer::create("AI AUTO DECORATOR", message, "OK")->show();
     }
 };
