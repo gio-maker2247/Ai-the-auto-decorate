@@ -5,23 +5,19 @@
 #include <iomanip>
 #include <sstream>
 #include <string>
+#include <vector>
 #include <fmt/format.h>
 
 using namespace geode::prelude;
 
 namespace ai_decorator {
-struct Palette {
-    int mainColor;
-    int detailColor;
-    int accentColor;
-};
+struct Palette { int mainColor; int detailColor; int accentColor; };
 
 static std::string lower(std::string value) {
     std::transform(value.begin(), value.end(), value.begin(),
         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return value;
 }
-
 static Palette paletteFor(const std::string& rawStyle) {
     const auto style = lower(rawStyle);
     if (style.find("ice") != std::string::npos) return {2, 3, 4};
@@ -30,187 +26,178 @@ static Palette paletteFor(const std::string& rawStyle) {
     if (style.find("minecraft") != std::string::npos) return {3, 4, 1};
     if (style.find("fire") != std::string::npos) return {1, 2, 3};
     if (style.find("cyberpunk") != std::string::npos) return {3, 1, 4};
-    return {1, 2, 3}; // AI Neon
+    return {1, 2, 3};
 }
-
 static void number(std::ostringstream& out, float value) {
     out << std::fixed << std::setprecision(2) << value;
 }
-
-static void appendObject(std::ostringstream& out, int objectID, float x, float y,
-    float scaleX, float scaleY, float rotation, int color, int detailColor, int zOrder) {
-    out << "1," << objectID << ",2,";
-    number(out, x);
-    out << ",3,";
-    number(out, y);
-    out << ",6,";
-    number(out, rotation);
-    out << ",21," << color << ",22," << detailColor << ",24,1,25," << zOrder << ",128,";
-    number(out, scaleX);
-    out << ",129,";
-    number(out, scaleY);
-    out << ";";
+static void appendObject(std::ostringstream& out, int id, float x, float y,
+    float sx, float sy, float rotation, int color, int detail, int z) {
+    out << "1," << id << ",2,"; number(out,x); out << ",3,"; number(out,y);
+    out << ",6,"; number(out,rotation); out << ",21," << color << ",22," << detail
+        << ",24,1,25," << z << ",128,"; number(out,sx); out << ",129,";
+    number(out,sy); out << ";";
 }
-
-// Build a complete visual treatment from editor objects. The source gameplay
-// block is left untouched; generated pieces are marked decoration/no-touch.
 static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
-    const Palette& palette, const std::string& rawFeature, bool lowDetail, int variation) {
-    const auto feature = lower(rawFeature);
-    const auto pos = source->getPosition();
-    const float sx = std::max(0.1f, source->m_scaleX);
-    const float sy = std::max(0.1f, source->m_scaleY);
-    const float rotation = source->getRotation();
-
-    // Outer silhouette and inset frame form the block's decorated body.
-    appendObject(out, 467, pos.x, pos.y, sx, sy, rotation,
-        palette.mainColor, palette.detailColor, 2);
-
-    if (feature.find("minimal") != std::string::npos) {
-        appendObject(out, 485, pos.x, pos.y, sx * 0.48f, sy * 0.48f,
-            rotation, palette.detailColor, palette.accentColor, 3);
-        return;
+    const Palette& p, const std::string& rawFeature, bool low, int n) {
+    const auto feature=lower(rawFeature); const auto pos=source->getPosition();
+    const float sx=std::max(0.1f,source->m_scaleX), sy=std::max(0.1f,source->m_scaleY);
+    const float rot=source->getRotation();
+    appendObject(out,467,pos.x,pos.y,sx,sy,rot,p.mainColor,p.detailColor,2);
+    if(feature.find("minimal")!=std::string::npos) {
+        appendObject(out,485,pos.x,pos.y,sx*.48f,sy*.48f,rot,p.detailColor,p.accentColor,3); return;
     }
-
-    appendObject(out, 496, pos.x, pos.y, sx * 0.82f, sy * 0.82f,
-        rotation, palette.detailColor, palette.accentColor, 3);
-
-    if (feature.find("crystal") != std::string::npos) {
-        appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
-            sx * 0.64f, sy * 0.64f, rotation, palette.accentColor,
-            palette.mainColor, 4);
-        if (!lowDetail) {
-            appendObject(out, 1020, pos.x, pos.y, sx * 0.28f, sy * 0.28f,
-                -rotation, palette.detailColor, palette.accentColor, 5);
-        }
-        return;
-    }
-
-    if (feature.find("ornate") != std::string::npos) {
-        appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
-            sx * 0.56f, sy * 0.56f, rotation, palette.accentColor,
-            palette.detailColor, 4);
-        if (!lowDetail) {
-            const float side = variation % 2 == 0 ? 1.f : -1.f;
-            appendObject(out, 86, pos.x + side * 8.f * sx, pos.y + 8.f * sy,
-                sx * 0.18f, sy * 0.18f, 0.f, palette.accentColor,
-                palette.mainColor, 5);
-            appendObject(out, 86, pos.x - side * 8.f * sx, pos.y - 8.f * sy,
-                sx * 0.18f, sy * 0.18f, 0.f, palette.accentColor,
-                palette.mainColor, 5);
-        }
-        return;
-    }
-
-    if (feature.find("tech") != std::string::npos) {
-        appendObject(out, 485, pos.x, pos.y, sx * 0.44f, sy * 0.44f,
-            rotation, palette.detailColor, palette.accentColor, 4);
-        if (!lowDetail) {
-            const float side = variation % 2 == 0 ? 1.f : -1.f;
-            appendObject(out, 86, pos.x + side * 10.f * sx, pos.y + 10.f * sy,
-                sx * 0.20f, sy * 0.20f, 0.f, palette.accentColor,
-                palette.detailColor, 5);
-        }
-        return;
-    }
-
-    // Glow/default treatment.
-    appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
-        sx * 0.52f, sy * 0.52f, rotation,
-        palette.detailColor, palette.accentColor, 4);
-    if (!lowDetail) {
-        appendObject(out, 1020, pos.x, pos.y, sx * 0.34f, sy * 0.34f,
-            -rotation, palette.accentColor, palette.detailColor, 5);
+    appendObject(out,496,pos.x,pos.y,sx*.82f,sy*.82f,rot,p.detailColor,p.accentColor,3);
+    if(feature.find("crystal")!=std::string::npos) {
+        appendObject(out,n%2?486:485,pos.x,pos.y,sx*.64f,sy*.64f,rot,p.accentColor,p.mainColor,4);
+        if(!low) appendObject(out,1020,pos.x,pos.y,sx*.28f,sy*.28f,-rot,p.detailColor,p.accentColor,5);
+    } else if(feature.find("ornate")!=std::string::npos) {
+        appendObject(out,n%2?486:485,pos.x,pos.y,sx*.56f,sy*.56f,rot,p.accentColor,p.detailColor,4);
+        if(!low) for(int s : {-1,1}) appendObject(out,86,pos.x+s*8.f*sx,pos.y+s*8.f*sy,sx*.18f,sy*.18f,0,p.accentColor,p.mainColor,5);
+    } else if(feature.find("tech")!=std::string::npos) {
+        appendObject(out,485,pos.x,pos.y,sx*.44f,sy*.44f,rot,p.detailColor,p.accentColor,4);
+        if(!low) appendObject(out,86,pos.x+((n%2)?-10.f:10.f)*sx,pos.y+10.f*sy,sx*.20f,sy*.20f,0,p.accentColor,p.detailColor,5);
+    } else {
+        appendObject(out,n%2?486:485,pos.x,pos.y,sx*.52f,sy*.52f,rot,p.detailColor,p.accentColor,4);
+        if(!low) appendObject(out,1020,pos.x,pos.y,sx*.34f,sy*.34f,-rot,p.accentColor,p.detailColor,5);
     }
 }
-} // namespace ai_decorator
+}
+
+// Real in-editor settings window. Every choice is saved immediately to Geode settings.
+class AIADSettingsPanel : public CCLayerColor {
+    std::vector<std::string> m_styles{"AI Neon","Cyberpunk","Anime","Fantasy","Minecraft","Fire","Ice"};
+    std::vector<std::string> m_features{"Glow","Tech","Ornate","Crystal","Minimal"};
+    CCLabelBMFont* m_styleLabel = nullptr;
+    CCLabelBMFont* m_featureLabel = nullptr;
+    CCLabelBMFont* m_detailLabel = nullptr;
+    CCLabelBMFont* m_limitLabel = nullptr;
+
+    void addButton(CCMenu* menu, const char* text, SEL_MenuHandler callback, float x, float y, float scale=0.55f) {
+        auto spr=ButtonSprite::create(text,"goldFont.fnt","GJ_button_01.png",scale);
+        auto item=CCMenuItemSpriteExtra::create(spr,this,callback);
+        item->setPosition({x,y}); menu->addChild(item);
+    }
+    void addLabel(const char* text, float x, float y, float size=0.42f) {
+        auto label=CCLabelBMFont::create(text,"bigFont.fnt");
+        label->setScale(size); label->setPosition({x,y}); label->setColor({110,235,255});
+        this->addChild(label);
+    }
+    void refreshValues() {
+        auto style=Mod::get()->getSettingValue<std::string>("style-prompt");
+        auto feature=Mod::get()->getSettingValue<std::string>("feature-preset");
+        auto low=Mod::get()->getSettingValue<bool>("low-detail");
+        auto limit=Mod::get()->getSettingValue<int>("max-blocks-per-run");
+        m_styleLabel->setString(style.c_str());
+        m_featureLabel->setString(feature.c_str());
+        m_detailLabel->setString(low?"LOW DETAIL: ON":"LOW DETAIL: OFF");
+        auto s=fmt::format("BLOCK LIMIT: {}",limit); m_limitLabel->setString(s.c_str());
+    }
+    void cycle(std::string key, const std::vector<std::string>& values, int dir) {
+        auto current=Mod::get()->getSettingValue<std::string>(key);
+        auto it=std::find(values.begin(),values.end(),current);
+        int index=it==values.end()?0:static_cast<int>(it-values.begin());
+        index=(index+dir+static_cast<int>(values.size()))%static_cast<int>(values.size());
+        Mod::get()->setSettingValue<std::string>(key,values[index]); refreshValues();
+    }
+    void onStylePrev(CCObject*) { cycle("style-prompt",m_styles,-1); }
+    void onStyleNext(CCObject*) { cycle("style-prompt",m_styles,1); }
+    void onFeaturePrev(CCObject*) { cycle("feature-preset",m_features,-1); }
+    void onFeatureNext(CCObject*) { cycle("feature-preset",m_features,1); }
+    void onDetail(CCObject*) {
+        bool v=Mod::get()->getSettingValue<bool>("low-detail");
+        Mod::get()->setSettingValue<bool>("low-detail",!v); refreshValues();
+    }
+    void onLimitDown(CCObject*) {
+        int v=Mod::get()->getSettingValue<int>("max-blocks-per-run");
+        Mod::get()->setSettingValue<int>("max-blocks-per-run",std::max(1,v-25)); refreshValues();
+    }
+    void onLimitUp(CCObject*) {
+        int v=Mod::get()->getSettingValue<int>("max-blocks-per-run");
+        Mod::get()->setSettingValue<int>("max-blocks-per-run",std::min(5000,v+25)); refreshValues();
+    }
+    void onClose(CCObject*) { this->removeFromParentAndCleanup(true); }
+public:
+    static AIADSettingsPanel* create() {
+        auto ret=new AIADSettingsPanel();
+        if(ret && ret->init()) { ret->autorelease(); return ret; }
+        CC_SAFE_DELETE(ret); return nullptr;
+    }
+    bool init() override {
+        if(!CCLayerColor::initWithColor({5,10,28,225})) return false;
+        this->setTouchEnabled(true); this->setTouchMode(kCCTouchesOneByOne);
+        this->setTouchPriority(-500); this->registerWithTouchDispatcher();
+        auto win=CCDirector::sharedDirector()->getWinSize();
+        auto panel=CCScale9Sprite::create("GJ_square05.png");
+        panel->setContentSize({win.width*0.82f,win.height*0.78f});
+        panel->setPosition({win.width/2,win.height/2}); this->addChild(panel);
+        addLabel("AI AUTO DECORATOR",win.width/2,win.height*.82f,.62f);
+        addLabel("Choose a theme - the decorator builds its own color palette",win.width/2,win.height*.765f,.30f);
+        addLabel("STYLE",win.width*.32f,win.height*.68f,.42f);
+        addLabel("FEATURE",win.width*.32f,win.height*.54f,.42f);
+        addLabel("DETAIL",win.width*.32f,win.height*.40f,.42f);
+        addLabel("PERFORMANCE",win.width*.32f,win.height*.27f,.34f);
+        m_styleLabel=CCLabelBMFont::create("AI Neon","goldFont.fnt"); m_styleLabel->setScale(.52f); m_styleLabel->setPosition({win.width*.52f,win.height*.68f}); this->addChild(m_styleLabel);
+        m_featureLabel=CCLabelBMFont::create("Glow","goldFont.fnt"); m_featureLabel->setScale(.52f); m_featureLabel->setPosition({win.width*.52f,win.height*.54f}); this->addChild(m_featureLabel);
+        m_detailLabel=CCLabelBMFont::create("LOW DETAIL: OFF","goldFont.fnt"); m_detailLabel->setScale(.42f); m_detailLabel->setPosition({win.width*.52f,win.height*.40f}); this->addChild(m_detailLabel);
+        m_limitLabel=CCLabelBMFont::create("BLOCK LIMIT: 250","goldFont.fnt"); m_limitLabel->setScale(.42f); m_limitLabel->setPosition({win.width*.52f,win.height*.27f}); this->addChild(m_limitLabel);
+        auto menu=CCMenu::create(); menu->setPosition({0,0}); this->addChild(menu);
+        addButton(menu,"<",menu_selector(AIADSettingsPanel::onStylePrev),win.width*.40f,win.height*.68f);
+        addButton(menu,">",menu_selector(AIADSettingsPanel::onStyleNext),win.width*.64f,win.height*.68f);
+        addButton(menu,"<",menu_selector(AIADSettingsPanel::onFeaturePrev),win.width*.40f,win.height*.54f);
+        addButton(menu,">",menu_selector(AIADSettingsPanel::onFeatureNext),win.width*.64f,win.height*.54f);
+        addButton(menu,"TOGGLE",menu_selector(AIADSettingsPanel::onDetail),win.width*.75f,win.height*.40f,.42f);
+        addButton(menu,"-",menu_selector(AIADSettingsPanel::onLimitDown),win.width*.40f,win.height*.27f);
+        addButton(menu,"+",menu_selector(AIADSettingsPanel::onLimitUp),win.width*.64f,win.height*.27f);
+        addButton(menu,"APPLY",menu_selector(AIADSettingsPanel::onClose),win.width*.43f,win.height*.17f,.62f);
+        addButton(menu,"CLOSE",menu_selector(AIADSettingsPanel::onClose),win.width*.62f,win.height*.17f,.62f);
+        refreshValues(); return true;
+    }
+    bool ccTouchBegan(CCTouch*,CCEvent*) override { return true; }
+};
 
 class $modify(AIAD_EditorUI, EditorUI) {
     bool init(LevelEditorLayer* layer) {
-        if (!EditorUI::init(layer)) return false;
-        auto menu = this->getChildByID("playback-menu");
-        if (!menu) {
-            log::warn("[AI AUTO DECORATOR] playback-menu not found");
-            return true;
-        }
-
-        auto sprite = ButtonSprite::create("AUTO DECORATE");
-        sprite->setScale(0.78f);
-        auto button = CCMenuItemSpriteExtra::create(
-            sprite, this, menu_selector(AIAD_EditorUI::onAIAutoDecorate));
-        button->setID("ai-auto-decorator-button"_spr);
-        menu->addChild(button);
-        m_uiItems->addObject(button);
-
-        auto settingsSprite = ButtonSprite::create("SETTINGS");
-        settingsSprite->setScale(0.78f);
-        auto settingsButton = CCMenuItemSpriteExtra::create(
-            settingsSprite, this, menu_selector(AIAD_EditorUI::onAIDecoratorSettings));
-        settingsButton->setID("ai-auto-decorator-settings-button"_spr);
-        menu->addChild(settingsButton);
-        m_uiItems->addObject(settingsButton);
-        menu->updateLayout();
-        return true;
+        if(!EditorUI::init(layer)) return false;
+        auto menu=this->getChildByID("playback-menu");
+        if(!menu) { log::warn("[AI AUTO DECORATOR] playback-menu not found"); return true; }
+        auto sprite=ButtonSprite::create("AUTO DECORATE"); sprite->setScale(.78f);
+        auto button=CCMenuItemSpriteExtra::create(sprite,this,menu_selector(AIAD_EditorUI::onAIAutoDecorate));
+        button->setID("ai-auto-decorator-button"_spr); menu->addChild(button); m_uiItems->addObject(button);
+        auto ss=ButtonSprite::create("SETTINGS"); ss->setScale(.78f);
+        auto sb=CCMenuItemSpriteExtra::create(ss,this,menu_selector(AIAD_EditorUI::onAIDecoratorSettings));
+        sb->setID("ai-auto-decorator-settings-button"_spr); menu->addChild(sb); m_uiItems->addObject(sb);
+        menu->updateLayout(); return true;
     }
-
     void onAIDecoratorSettings(CCObject*) {
-        const auto style = Mod::get()->getSettingValue<std::string>("style-prompt");
-        const auto feature = Mod::get()->getSettingValue<std::string>("feature-preset");
-        const bool lowDetail = Mod::get()->getSettingValue<bool>("low-detail");
-        const int maxBlocks = Mod::get()->getSettingValue<int>("max-blocks-per-run");
-        auto message = fmt::format(
-            "STYLE: {}\\nFEATURE: {}\\nDETAIL: {}\\nBLOCK LIMIT: {}\\n\\nThese presets control the generated decoration pieces. Change them in Geode > Mods > AI AUTO DECORATOR > Settings.",
-            style, feature, lowDetail ? "LOW" : "HIGH", maxBlocks);
-        FLAlertLayer::create("AI AUTO DECORATOR SETTINGS", message, "OK")->show();
+        if(auto panel=AIADSettingsPanel::create()) CCDirector::sharedDirector()->getRunningScene()->addChild(panel,1000);
     }
-
     void onAIAutoDecorate(CCObject*) {
-        auto selected = this->getSelectedObjects();
-        if (!selected || selected->count() == 0) {
-            FLAlertLayer::create("AI AUTO DECORATOR", "NO OBJECTS FOUND", "OK")->show();
-            return;
+        auto selected=this->getSelectedObjects();
+        if(!selected || !selected->count()) { FLAlertLayer::create("AI AUTO DECORATOR","NO OBJECTS FOUND","OK")->show(); return; }
+        const auto style=Mod::get()->getSettingValue<std::string>("style-prompt");
+        const auto feature=Mod::get()->getSettingValue<std::string>("feature-preset");
+        const bool low=Mod::get()->getSettingValue<bool>("low-detail");
+        const int limit=std::clamp(Mod::get()->getSettingValue<int>("max-blocks-per-run"),1,5000);
+        const auto palette=ai_decorator::paletteFor(style);
+        std::ostringstream data; int processed=0;
+        for(auto object:CCArrayExt<GameObject*>(selected)) {
+            if(!object || object->m_objectType!=GameObjectType::Solid || processed>=limit) continue;
+            // Tint the selected solid itself as well as layering decoration over it:
+            // generated blocks no longer remain plain white.
+            object->m_baseColor->m_colorID=palette.mainColor;
+            object->m_detailColor->m_colorID=palette.detailColor;
+            object->updateObjectEditorColor();
+            ai_decorator::appendDecoratedBlock(data,object,palette,feature,low,processed);
+            ++processed;
         }
-
-        const auto style = Mod::get()->getSettingValue<std::string>("style-prompt");
-        const auto feature = Mod::get()->getSettingValue<std::string>("feature-preset");
-        const bool lowDetail = Mod::get()->getSettingValue<bool>("low-detail");
-        const int maxBlocks = std::clamp(
-            Mod::get()->getSettingValue<int>("max-blocks-per-run"), 1, 500);
-        const auto palette = ai_decorator::paletteFor(style);
-        std::ostringstream objectData;
-
-        int supportedBlocks = 0;
-        for (auto object : CCArrayExt<GameObject*>(selected)) {
-            if (!object || object->m_objectType != GameObjectType::Solid) continue;
-            if (supportedBlocks >= maxBlocks) break;
-            ai_decorator::appendDecoratedBlock(
-                objectData, object, palette, feature, lowDetail, supportedBlocks);
-            ++supportedBlocks;
+        if(!processed) { FLAlertLayer::create("AI AUTO DECORATOR","NO SUPPORTED SOLID BLOCKS FOUND","OK")->show(); return; }
+        auto generated=m_editorLayer->createObjectsFromString(data.str(),false,false);
+        if(!generated || !generated->count()) { FLAlertLayer::create("AI AUTO DECORATOR","DECORATION FAILED - NO DECORATION PIECES WERE CREATED","OK")->show(); return; }
+        for(auto object:CCArrayExt<GameObject*>(generated)) if(object) {
+            object->m_isDecoration=true; object->m_isDecoration2=true; object->m_isNoTouch=true;
         }
-
-        if (supportedBlocks == 0) {
-            FLAlertLayer::create("AI AUTO DECORATOR",
-                "NO SUPPORTED BLOCKS FOUND\\n\\nSelect solid blocks and try again.", "OK")->show();
-            return;
-        }
-
-        auto generated = m_editorLayer->createObjectsFromString(objectData.str(), false, false);
-        if (!generated || generated->count() == 0) {
-            FLAlertLayer::create("AI AUTO DECORATOR",
-                "DECORATION FAILED\\n\\nGeometry Dash could not create the decoration pieces.", "OK")->show();
-            return;
-        }
-
-        for (auto object : CCArrayExt<GameObject*>(generated)) {
-            if (!object) continue;
-            object->m_isDecoration = true;
-            object->m_isDecoration2 = true;
-            object->m_isNoTouch = true;
-        }
-
-        auto message = fmt::format(
-            "DECORATION GENERATED\\n\\nBlocks processed: {}\\nDecoration pieces created: {}\\nSTYLE: {}\\nFEATURE: {}\\nDETAIL: {}\\n\\nOriginal gameplay blocks were not recolored or changed.",
-            supportedBlocks, generated->count(), style, feature, lowDetail ? "LOW" : "HIGH");
-        FLAlertLayer::create("AI AUTO DECORATOR", message, "OK")->show();
+        FLAlertLayer::create("AI AUTO DECORATOR",
+            fmt::format("AI STYLE APPLIED\n\nBlocks styled: {}\nDecoration layers: {}\nSTYLE: {}\nFEATURE: {}\n\nOriginal block collision and geometry are unchanged.",processed,generated->count(),style,feature),"OK")->show();
     }
 };
