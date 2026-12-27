@@ -2,15 +2,13 @@
 #include <Geode/modify/EditorUI.hpp>
 #include <algorithm>
 #include <cctype>
-#include <iomanip>
-#include <sstream>
 #include <string>
 #include <fmt/format.h>
 
 using namespace geode::prelude;
 
 namespace ai_decorator {
-struct Palette { int mainColor; int detailColor; int accentColor; };
+struct Palette { int baseChannel; int detailChannel; };
 
 static std::string lower(std::string value) {
     std::transform(value.begin(), value.end(), value.begin(),
@@ -18,71 +16,43 @@ static std::string lower(std::string value) {
     return value;
 }
 
-static Palette paletteForStyle(const std::string& rawStyle) {
-    auto style = lower(rawStyle);
-    if (style.find("anime") != std::string::npos || style.find("fate") != std::string::npos)
-        return {2, 3, 4};
-    if (style.find("fantasy") != std::string::npos || style.find("legend") != std::string::npos)
-        return {3, 4, 2};
-    if (style.find("minecraft") != std::string::npos)
-        return {3, 4, 1};
-    if (style.find("fire") != std::string::npos)
-        return {1, 2, 3};
+// Channel IDs are intentionally kept internal: users choose a visual preset,
+// while the code maps STYLE + FEATURE to coordinated GD color channels.
+static Palette paletteFor(const std::string& styleRaw, const std::string& featureRaw) {
+    const auto style = lower(styleRaw);
+    const auto feature = lower(featureRaw);
+
     if (style.find("ice") != std::string::npos)
-        return {2, 3, 4};
-    return {1, 2, 3};
+        return feature.find("glow") != std::string::npos ? Palette{2, 3} : Palette{3, 4};
+    if (style.find("fantasy") != std::string::npos || style.find("ornate") != std::string::npos)
+        return feature.find("crystal") != std::string::npos ? Palette{3, 4} : Palette{4, 2};
+    if (style.find("anime") != std::string::npos || style.find("fate") != std::string::npos)
+        return feature.find("tech") != std::string::npos ? Palette{1, 4} : Palette{2, 3};
+    if (style.find("fire") != std::string::npos)
+        return feature.find("minimal") != std::string::npos ? Palette{1, 2} : Palette{3, 4};
+    if (style.find("minecraft") != std::string::npos || style.find("voxel") != std::string::npos)
+        return Palette{4, 2};
+    // Default AI Neon: cyan/blue base with magenta accent channel.
+    if (feature.find("crystal") != std::string::npos) return {2, 4};
+    if (feature.find("ornate") != std::string::npos) return {3, 2};
+    if (feature.find("minimal") != std::string::npos) return {1, 1};
+    if (feature.find("tech") != std::string::npos) return {1, 4};
+    return {1, 3};
 }
 
-static Palette paletteForVariation(int variation) {
-    switch (variation % 5) {
-        case 0: return {1, 2, 3}; // neon cyan
-        case 1: return {2, 3, 4}; // anime / ice
-        case 2: return {3, 4, 2}; // fantasy
-        case 3: return {1, 3, 4}; // fire
-        default: return {3, 4, 1}; // voxel
+static bool recolorObject(GameObject* object, const Palette& palette) {
+    if (!object) return false;
+    bool changed = false;
+    if (object->m_baseColor) {
+        object->m_baseColor->m_colorID = palette.baseChannel;
+        changed = true;
     }
-}
-
-static void number(std::ostringstream& out, float value) {
-    out << std::fixed << std::setprecision(2) << value;
-}
-
-static void appendObject(std::ostringstream& out, int objectID, float x, float y,
-    float scaleX, float scaleY, float rotation, int color, int detailColor, int zOrder) {
-    out << "1," << objectID << ",2,";
-    number(out, x);
-    out << ",3,";
-    number(out, y);
-    out << ",6,";
-    number(out, rotation);
-    out << ",21," << color << ",22," << detailColor << ",24,1,25," << zOrder << ",128,";
-    number(out, scaleX);
-    out << ",129,";
-    number(out, scaleY);
-    out << ";";
-}
-
-static void appendBlockDecoration(std::ostringstream& out, GameObject* source,
-    const Palette& palette, bool lowDetail, int variation) {
-    const auto pos = source->getPosition();
-    const float sx = std::max(0.1f, source->m_scaleX);
-    const float sy = std::max(0.1f, source->m_scaleY);
-
-    appendObject(out, 467, pos.x, pos.y, sx, sy, source->getRotation(),
-        palette.mainColor, palette.detailColor, 2);
-    appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
-        sx * 0.52f, sy * 0.52f, source->getRotation(),
-        palette.detailColor, palette.accentColor, 3);
-
-    if (lowDetail) return;
-
-    appendObject(out, 1020, pos.x, pos.y, sx * 0.34f, sy * 0.34f,
-        -source->getRotation(), palette.accentColor, palette.detailColor, 4);
-    const float side = (variation % 2 == 0) ? 1.f : -1.f;
-    appendObject(out, 86, pos.x + side * 9.f * sx, pos.y + 9.f * sy,
-        sx * 0.20f, sy * 0.20f, 0.f, palette.accentColor, palette.mainColor, 4);
-    appendObject(out, 496, pos.x, pos.y, sx * 0.76f, sy * 0.76f,
-        source->getRotation(), palette.detailColor, palette.accentColor, 3);
+    if (object->m_detailColor) {
+        object->m_detailColor->m_colorID = palette.detailChannel;
+        changed = true;
+    }
+    if (changed) object->updateObjectEditorColor();
+    return changed;
 }
 } // namespace ai_decorator
 
@@ -94,8 +64,9 @@ class $modify(AIAD_EditorUI, EditorUI) {
             log::warn("[AI AUTO DECORATOR] playback-menu not found");
             return true;
         }
+
         auto sprite = ButtonSprite::create("AUTO DECORATE");
-        sprite->setScale(0.88f);
+        sprite->setScale(0.78f);
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(AIAD_EditorUI::onAIAutoDecorate));
         button->setID("ai-auto-decorator-button"_spr);
@@ -103,7 +74,7 @@ class $modify(AIAD_EditorUI, EditorUI) {
         m_uiItems->addObject(button);
 
         auto settingsSprite = ButtonSprite::create("SETTINGS");
-        settingsSprite->setScale(0.88f);
+        settingsSprite->setScale(0.78f);
         auto settingsButton = CCMenuItemSpriteExtra::create(
             settingsSprite, this, menu_selector(AIAD_EditorUI::onAIDecoratorSettings));
         settingsButton->setID("ai-auto-decorator-settings-button"_spr);
@@ -115,13 +86,12 @@ class $modify(AIAD_EditorUI, EditorUI) {
 
     void onAIDecoratorSettings(CCObject*) {
         auto style = Mod::get()->getSettingValue<std::string>("style-prompt");
-        auto autoStyle = Mod::get()->getSettingValue<bool>("auto-style");
-        auto lowDetail = Mod::get()->getSettingValue<bool>("low-detail");
+        auto feature = Mod::get()->getSettingValue<std::string>("feature-preset");
         auto autoColor = Mod::get()->getSettingValue<bool>("auto-colorize");
         auto maxBlocks = Mod::get()->getSettingValue<int>("max-blocks-per-run");
         auto message = fmt::format(
-            "CURRENT SETTINGS\\n\\nStyle: {}\\nAutomatic style: {}\\nAutomatic block colors: {}\\nDetail: {}\\nMaximum blocks per run: {}\\n\\nTo change these options, open Geode, go to Mods, select AI AUTO DECORATOR, then open its Settings.",
-            style, autoStyle ? "ON" : "OFF", autoColor ? "ON" : "OFF", lowDetail ? "LOW" : "HIGH", maxBlocks);
+            "STYLE: {}\\nFEATURE: {}\\nAUTO COLOR: {}\\nMAX BLOCKS: {}\\n\\nChange STYLE and FEATURE in Geode > Mods > AI AUTO DECORATOR > Settings.\\n\\nThe selected presets are mapped to coordinated color channels internally.",
+            style, feature, autoColor ? "ON" : "OFF", maxBlocks);
         FLAlertLayer::create("AI AUTO DECORATOR SETTINGS", message, "OK")->show();
     }
 
@@ -132,53 +102,31 @@ class $modify(AIAD_EditorUI, EditorUI) {
             return;
         }
 
-        auto style = Mod::get()->getSettingValue<std::string>("style-prompt");
-        auto lowDetail = Mod::get()->getSettingValue<bool>("low-detail");
-        const bool autoStyle = Mod::get()->getSettingValue<bool>("auto-style");
+        const auto style = Mod::get()->getSettingValue<std::string>("style-prompt");
+        const auto feature = Mod::get()->getSettingValue<std::string>("feature-preset");
         const bool autoColorize = Mod::get()->getSettingValue<bool>("auto-colorize");
         const int maxBlocks = std::clamp(
             Mod::get()->getSettingValue<int>("max-blocks-per-run"), 1, 5000);
-        std::ostringstream objectData;
-        int supportedBlocks = 0;
+        const auto palette = ai_decorator::paletteFor(style, feature);
 
+        int changed = 0;
+        int scanned = 0;
         for (auto object : CCArrayExt<GameObject*>(selected)) {
             if (!object || object->m_objectType != GameObjectType::Solid) continue;
-            if (supportedBlocks >= maxBlocks) break;
-            auto palette = autoStyle
-                ? ai_decorator::paletteForVariation(supportedBlocks)
-                : ai_decorator::paletteForStyle(style);
-            if (autoColorize) {
-                if (object->m_baseColor) object->m_baseColor->m_colorID = palette.mainColor;
-                if (object->m_detailColor) object->m_detailColor->m_colorID = palette.detailColor;
-                object->updateObjectEditorColor();
-            }
-            ai_decorator::appendBlockDecoration(objectData, object, palette, lowDetail, supportedBlocks);
-            ++supportedBlocks;
+            if (scanned >= maxBlocks) break;
+            ++scanned;
+            if (autoColorize && ai_decorator::recolorObject(object, palette)) ++changed;
         }
 
-        if (supportedBlocks == 0) {
+        if (scanned == 0) {
             FLAlertLayer::create("AI AUTO DECORATOR",
                 "NO SUPPORTED BLOCKS FOUND\\n\\nSelect solid blocks and try again.", "OK")->show();
             return;
         }
 
-        auto generated = m_editorLayer->createObjectsFromString(objectData.str(), false, false);
-        if (!generated || generated->count() == 0) {
-            FLAlertLayer::create("AI AUTO DECORATOR",
-                "DECORATION FAILED\\n\\nGeometry Dash could not create the decoration objects.", "OK")->show();
-            return;
-        }
-
-        for (auto object : CCArrayExt<GameObject*>(generated)) {
-            if (!object) continue;
-            object->m_isDecoration = true;
-            object->m_isDecoration2 = true;
-            object->m_isNoTouch = true;
-        }
-
         auto message = fmt::format(
-            "DECORATION COMPLETE\\n\\nBlocks decorated: {}\\nDecoration pieces: {}\\nStyle preset: {}\\nDetail mode: {}\\n\\nProcedural alpha: advanced styles and very large selections are still in development.",
-            supportedBlocks, generated->count(), style, lowDetail ? "LOW" : "HIGH");
+            "STYLE APPLIED\\n\\nSelected blocks processed: {}\\nBlocks recolored: {}\\nStyle: {}\\nFeature: {}\\n\\nNo extra objects were created. This version applies the selected palette to each block's existing base/detail color channels.",
+            scanned, changed, style, feature);
         FLAlertLayer::create("AI AUTO DECORATOR", message, "OK")->show();
     }
 };
