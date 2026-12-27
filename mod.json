@@ -6,9 +6,9 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "developer": "gio-maker2247",
-  "description": "Procedural decoration alpha for selected Geometry Dash blocks.",
+  "description": "Selected-block decoration alpha with a prominent editor toolbar button.",
   "settings": {
     "style-prompt": {
       "name": "Decoration Style",
