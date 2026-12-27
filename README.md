@@ -2,21 +2,20 @@
 
 A Geode mod for Geometry Dash 2.2091. The first Android64 alpha adds procedural decoration objects to selected solid blocks in the level editor.
 
-## Alpha 0.3.0
+## Alpha 0.4.0
 
 - Adds a large, clearly labeled `AUTO DECORATE` button directly in the editor playback toolbar, beside tools such as Layout Generator.
 - Works only on the current selection.
 - Shows `NO OBJECTS FOUND` when the selection is empty.
-- Adds an outline decoration to selected solid blocks.
-- High Detail Mode also adds a small shine decoration.
-- Low Detail Mode creates fewer objects.
-- Style text selects a basic palette mapping for Cyberpunk/Neon, Fantasy, Anime and Minecraft keywords.
+- Builds a layered procedural motif around selected solid blocks: outline frame, center diamond, shine, small gear accent and inset frame in High Detail Mode.
+- Low Detail Mode uses fewer layers for a lighter result.
+- Style keywords select palette presets for Cyberpunk/Neon, Anime/Fate, Fantasy/Legendary, Minecraft, Fire and Ice.
 - Generated objects are decoration/no-touch objects; the original selected blocks are not modified.
-- A run is capped at 80 selected solid blocks.
+- A run is still capped at 80 selected solid blocks in this alpha.
 
 ## Important limitations
 
-This is a procedural graphics alpha, not a connected generative-AI service. The style field currently selects palette channels; it does not understand arbitrary art directions or generate bespoke geometry. Only solid blocks are supported in this first alpha. Spikes, triggers, backgrounds and other object types are not decorated yet.
+This is a procedural graphics alpha, not a connected generative-AI service. The style field selects preset palette channels and procedural motifs; it does not yet understand arbitrary art directions or generate bespoke geometry. Only solid blocks are supported in this first alpha. Spikes, triggers, backgrounds and other object types are not decorated yet.
 
 Please test on a copy of a level first and verify the result in the editor before using it in a published level.
 
