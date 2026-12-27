@@ -6,19 +6,19 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "developer": "gio-maker2247",
-  "description": "Selected-block decoration alpha with a prominent editor toolbar button.",
+  "description": "Procedural layered decoration alpha for selected solid blocks, with an editor toolbar button.",
   "settings": {
     "style-prompt": {
       "name": "Decoration Style",
-      "description": "Style hint. Cyberpunk/neon, fantasy, anime and Minecraft keywords select different level color channels. Other text uses the neon palette.",
+      "description": "Style hint. Anime/Fate, Fantasy/Legendary, Minecraft, Fire, Ice or Cyberpunk keywords select a palette preset.",
       "type": "string",
       "default": "Cyberpunk neon"
     },
     "low-detail": {
       "name": "Low Detail Mode",
-      "description": "Creates one outline per selected block instead of an outline plus a shine detail.",
+      "description": "Reduces each block to a frame and center motif. Disable for layered shine, gear accents and inset frame.",
       "type": "bool",
       "default": false
     }
