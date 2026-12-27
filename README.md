@@ -2,9 +2,9 @@
 
 A Geode mod for Geometry Dash 2.2091. The first Android64 alpha adds procedural decoration objects to selected solid blocks in the level editor.
 
-## Alpha 0.2.0
+## Alpha 0.3.0
 
-- Adds an `AUTO DECORATE` button in the editor.
+- Adds a large, clearly labeled `AUTO DECORATE` button directly in the editor playback toolbar, beside tools such as Layout Generator.
 - Works only on the current selection.
 - Shows `NO OBJECTS FOUND` when the selection is empty.
 - Adds an outline decoration to selected solid blocks.
@@ -23,3 +23,6 @@ Please test on a copy of a level first and verify the result in the editor befor
 ## Build
 
 Pushes to `main` trigger the Android64 GitHub Actions build. Download the `AI-AUTO-DECORATOR-Android64` artifact from the latest successful workflow run and install the included `.geode` file with Geode.
+
+
+The current alpha is intentionally limited to a simple procedural block treatment. The custom mod cover/icon is not included in this build yet.
