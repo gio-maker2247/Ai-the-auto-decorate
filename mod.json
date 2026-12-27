@@ -6,9 +6,9 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "developer": "gio-maker2247",
-  "description": "In-editor neon settings panel, automatic style palettes, styled selected blocks, and layered procedural decoration-only pieces; original gameplay blocks and collisions remain untouched.",
+  "description": "Restored layered procedural block decoration with a visual in-editor STYLE and FEATURE panel; original gameplay blocks and collisions remain untouched.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
