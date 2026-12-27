@@ -6,21 +6,41 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "developer": "gio-maker2247",
-  "description": "Procedural layered decoration alpha for selected solid blocks, with an editor toolbar button.",
+  "description": "Configurable procedural decoration with compact editor controls, automatic palette selection and optional block recoloring.",
   "settings": {
     "style-prompt": {
       "name": "Decoration Style",
-      "description": "Style hint. Anime/Fate, Fantasy/Legendary, Minecraft, Fire, Ice or Cyberpunk keywords select a palette preset.",
+      "description": "Style preset when Automatic Style is OFF. Try Cyberpunk neon, Anime/Fate, Fantasy/Legendary, Minecraft, Fire or Ice.",
       "type": "string",
       "default": "Cyberpunk neon"
     },
+    "auto-style": {
+      "name": "Automatic Style",
+      "description": "Automatically cycles coordinated visual palettes across the selected blocks.",
+      "type": "bool",
+      "default": true
+    },
+    "auto-colorize": {
+      "name": "Auto Colorize Blocks",
+      "description": "Also recolors selected blocks using the generated palette.",
+      "type": "bool",
+      "default": true
+    },
     "low-detail": {
       "name": "Low Detail Mode",
-      "description": "Reduces each block to a frame and center motif. Disable for layered shine, gear accents and inset frame.",
+      "description": "Uses fewer decoration layers for better performance.",
       "type": "bool",
       "default": false
+    },
+    "max-blocks-per-run": {
+      "name": "Maximum Blocks Per Run",
+      "description": "Maximum selected solid blocks decorated in one operation. Large values may be slow on mobile.",
+      "type": "int",
+      "default": 250,
+      "min": 1,
+      "max": 5000
     }
   }
 }
