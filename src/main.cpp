@@ -1,6 +1,5 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
-
 #include <algorithm>
 #include <cctype>
 #include <iomanip>
@@ -11,86 +10,88 @@
 using namespace geode::prelude;
 
 namespace ai_decorator {
+struct Palette { int mainColor; int detailColor; int accentColor; };
 
-struct Palette {
-    int mainColor;
-    int detailColor;
-};
-
-static Palette paletteForStyle(std::string style) {
-    std::transform(style.begin(), style.end(), style.begin(),
+static std::string lower(std::string value) {
+    std::transform(value.begin(), value.end(), value.begin(),
         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-
-    if (style.find("fantasy") != std::string::npos) return {4, 1};
-    if (style.find("anime") != std::string::npos) return {2, 3};
-    if (style.find("minecraft") != std::string::npos) return {3, 4};
-    return {1, 2};
+    return value;
 }
 
-static void appendNumber(std::ostringstream& out, float value) {
+static Palette paletteForStyle(const std::string& rawStyle) {
+    auto style = lower(rawStyle);
+    if (style.find("anime") != std::string::npos || style.find("fate") != std::string::npos)
+        return {2, 3, 4};
+    if (style.find("fantasy") != std::string::npos || style.find("legend") != std::string::npos)
+        return {3, 4, 2};
+    if (style.find("minecraft") != std::string::npos)
+        return {3, 4, 1};
+    if (style.find("fire") != std::string::npos)
+        return {1, 2, 3};
+    if (style.find("ice") != std::string::npos)
+        return {2, 3, 4};
+    return {1, 2, 3};
+}
+
+static void number(std::ostringstream& out, float value) {
     out << std::fixed << std::setprecision(2) << value;
 }
 
-static void appendOutline(std::ostringstream& out, GameObject* source, Palette palette) {
-    auto pos = source->getPosition();
-
-    out << "1,467,2,";
-    appendNumber(out, pos.x);
+static void appendObject(std::ostringstream& out, int objectID, float x, float y,
+    float scaleX, float scaleY, float rotation, int color, int detailColor, int zOrder) {
+    out << "1," << objectID << ",2,";
+    number(out, x);
     out << ",3,";
-    appendNumber(out, pos.y);
+    number(out, y);
     out << ",6,";
-    appendNumber(out, source->getRotation());
-    out << ",21," << palette.mainColor
-        << ",22," << palette.detailColor
-        << ",24,1,25,1,128,";
-    appendNumber(out, source->m_scaleX);
+    number(out, rotation);
+    out << ",21," << color << ",22," << detailColor << ",24,1,25," << zOrder << ",128,";
+    number(out, scaleX);
     out << ",129,";
-    appendNumber(out, source->m_scaleY);
+    number(out, scaleY);
     out << ";";
 }
 
-static void appendDetail(std::ostringstream& out, GameObject* source, Palette palette) {
-    auto pos = source->getPosition();
+static void appendBlockDecoration(std::ostringstream& out, GameObject* source,
+    const Palette& palette, bool lowDetail, int variation) {
+    const auto pos = source->getPosition();
+    const float sx = std::max(0.1f, source->m_scaleX);
+    const float sy = std::max(0.1f, source->m_scaleY);
 
-    out << "1,1021,2,";
-    appendNumber(out, pos.x + 5.f * source->m_scaleX);
-    out << ",3,";
-    appendNumber(out, pos.y + 5.f * source->m_scaleY);
-    out << ",21," << palette.detailColor
-        << ",24,1,25,2,32,0.55;";
+    appendObject(out, 467, pos.x, pos.y, sx, sy, source->getRotation(),
+        palette.mainColor, palette.detailColor, 2);
+    appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
+        sx * 0.52f, sy * 0.52f, source->getRotation(),
+        palette.detailColor, palette.accentColor, 3);
+
+    if (lowDetail) return;
+
+    appendObject(out, 1020, pos.x, pos.y, sx * 0.34f, sy * 0.34f,
+        -source->getRotation(), palette.accentColor, palette.detailColor, 4);
+    const float side = (variation % 2 == 0) ? 1.f : -1.f;
+    appendObject(out, 86, pos.x + side * 9.f * sx, pos.y + 9.f * sy,
+        sx * 0.20f, sy * 0.20f, 0.f, palette.accentColor, palette.mainColor, 4);
+    appendObject(out, 496, pos.x, pos.y, sx * 0.76f, sy * 0.76f,
+        source->getRotation(), palette.detailColor, palette.accentColor, 3);
 }
-
 } // namespace ai_decorator
 
 class $modify(AIAD_EditorUI, EditorUI) {
     bool init(LevelEditorLayer* layer) {
-        if (!EditorUI::init(layer)) {
-            return false;
-        }
-
-        // Attach directly to Geometry Dash's playback toolbar. This is the
-        // same toolbar used by Layout Generator, so the button sits beside it
-        // instead of floating over the editor at a device-dependent position.
+        if (!EditorUI::init(layer)) return false;
         auto menu = this->getChildByID("playback-menu");
         if (!menu) {
             log::warn("[AI AUTO DECORATOR] playback-menu not found");
             return true;
         }
-
         auto sprite = ButtonSprite::create("AUTO DECORATE");
         sprite->setScale(1.20f);
-
         auto button = CCMenuItemSpriteExtra::create(
-            sprite,
-            this,
-            menu_selector(AIAD_EditorUI::onAIAutoDecorate)
-        );
-
+            sprite, this, menu_selector(AIAD_EditorUI::onAIAutoDecorate));
         button->setID("ai-auto-decorator-button"_spr);
         menu->addChild(button);
         m_uiItems->addObject(button);
         menu->updateLayout();
-
         return true;
     }
 
@@ -104,44 +105,27 @@ class $modify(AIAD_EditorUI, EditorUI) {
         auto style = Mod::get()->getSettingValue<std::string>("style-prompt");
         auto lowDetail = Mod::get()->getSettingValue<bool>("low-detail");
         auto palette = ai_decorator::paletteForStyle(style);
-
         std::ostringstream objectData;
         int supportedBlocks = 0;
         constexpr int MAX_BLOCKS_PER_RUN = 80;
 
         for (auto object : CCArrayExt<GameObject*>(selected)) {
-            if (!object || object->m_objectType != GameObjectType::Solid) {
-                continue;
-            }
-
+            if (!object || object->m_objectType != GameObjectType::Solid) continue;
             if (supportedBlocks >= MAX_BLOCKS_PER_RUN) break;
-
-            ai_decorator::appendOutline(objectData, object, palette);
-            if (!lowDetail) {
-                ai_decorator::appendDetail(objectData, object, palette);
-            }
+            ai_decorator::appendBlockDecoration(objectData, object, palette, lowDetail, supportedBlocks);
             ++supportedBlocks;
         }
 
         if (supportedBlocks == 0) {
-            FLAlertLayer::create(
-                "AI AUTO DECORATOR",
-                "NO SUPPORTED BLOCKS FOUND\n\nSelect solid blocks and try again.",
-                "OK"
-            )->show();
+            FLAlertLayer::create("AI AUTO DECORATOR",
+                "NO SUPPORTED BLOCKS FOUND\\n\\nSelect solid blocks and try again.", "OK")->show();
             return;
         }
 
-        auto generated = m_editorLayer->createObjectsFromString(
-            objectData.str(), false, false
-        );
-
+        auto generated = m_editorLayer->createObjectsFromString(objectData.str(), false, false);
         if (!generated || generated->count() == 0) {
-            FLAlertLayer::create(
-                "AI AUTO DECORATOR",
-                "DECORATION FAILED\n\nGeometry Dash could not create the decoration objects.",
-                "OK"
-            )->show();
+            FLAlertLayer::create("AI AUTO DECORATOR",
+                "DECORATION FAILED\\n\\nGeometry Dash could not create the decoration objects.", "OK")->show();
             return;
         }
 
@@ -153,13 +137,8 @@ class $modify(AIAD_EditorUI, EditorUI) {
         }
 
         auto message = fmt::format(
-            "DECORATION COMPLETE\n\nBlocks decorated: {}\nNew decoration objects: {}\nStyle palette: {}\nDetail mode: {}",
-            supportedBlocks,
-            generated->count(),
-            style,
-            lowDetail ? "LOW" : "HIGH"
-        );
-
+            "DECORATION COMPLETE\\n\\nBlocks decorated: {}\\nDecoration pieces: {}\\nStyle preset: {}\\nDetail mode: {}\\n\\nProcedural alpha: advanced styles and very large selections are still in development.",
+            supportedBlocks, generated->count(), style, lowDetail ? "LOW" : "HIGH");
         FLAlertLayer::create("AI AUTO DECORATOR", message, "OK")->show();
     }
 };
