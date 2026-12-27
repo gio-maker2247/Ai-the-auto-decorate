@@ -178,16 +178,13 @@ class $modify(AIAD_EditorUI, EditorUI) {
         const auto style=Mod::get()->getSettingValue<std::string>("style-prompt");
         const auto feature=Mod::get()->getSettingValue<std::string>("feature-preset");
         const bool low=Mod::get()->getSettingValue<bool>("low-detail");
-        const int limit=std::clamp(Mod::get()->getSettingValue<int>("max-blocks-per-run"),1,5000);
+        const int limit=std::clamp(Mod::get()->getSettingValue<int>("max-blocks-per-run"),1,500);
         const auto palette=ai_decorator::paletteFor(style);
         std::ostringstream data; int processed=0;
         for(auto object:CCArrayExt<GameObject*>(selected)) {
             if(!object || object->m_objectType!=GameObjectType::Solid || processed>=limit) continue;
-            // Tint the selected solid itself as well as layering decoration over it:
-            // generated blocks no longer remain plain white.
-            object->m_baseColor->m_colorID=palette.mainColor;
-            object->m_detailColor->m_colorID=palette.detailColor;
-            object->updateObjectEditorColor();
+            // Preserve the original gameplay block. Decoration is created
+            // as separate objects to avoid unsafe color-channel access.
             ai_decorator::appendDecoratedBlock(data,object,palette,feature,low,processed);
             ++processed;
         }
