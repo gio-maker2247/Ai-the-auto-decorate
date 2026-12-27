@@ -77,17 +77,8 @@ class $modify(AIAD_EditorUI, EditorUI) {
             return true;
         }
 
-        auto sprite = ButtonSprite::create(
-            "AUTO DECORATE",
-            150,
-            0,
-            0.65f,
-            false,
-            "bigFont.fnt",
-            "GJ_button_04.png",
-            30.f
-        );
-        sprite->setScale(0.90f);
+        auto sprite = ButtonSprite::create("AUTO DECORATE");
+        sprite->setScale(1.20f);
 
         auto button = CCMenuItemSpriteExtra::create(
             sprite,
