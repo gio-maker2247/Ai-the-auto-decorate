@@ -1,19 +1,25 @@
 # AI AUTO DECORATOR
 
-Private Geometry Dash mod project built with Geode.
+A Geode mod for Geometry Dash 2.2091. The first Android64 alpha adds procedural decoration objects to selected solid blocks in the level editor.
 
-## Current status
+## Alpha 0.2.0
 
-- Target game version: Geometry Dash 2.2091.
-- The current source adds an `AUTO DECORATE` button to the editor.
-- The button currently opens an informational popup only.
-- The automatic decoration engine is not implemented yet.
+- Adds an `AUTO DECORATE` button in the editor.
+- Works only on the current selection.
+- Shows `NO OBJECTS FOUND` when the selection is empty.
+- Adds an outline decoration to selected solid blocks.
+- High Detail Mode also adds a small shine decoration.
+- Low Detail Mode creates fewer objects.
+- Style text selects a basic palette mapping for Cyberpunk/Neon, Fantasy, Anime and Minecraft keywords.
+- Generated objects are decoration/no-touch objects; the original selected blocks are not modified.
+- A run is capped at 80 selected solid blocks.
 
-## Planned first alpha
+## Important limitations
 
-- Decorate only objects selected by the user in the editor.
-- Show `NO OBJECTS FOUND` when nothing is selected.
-- Support custom decoration styles and a Low Detail Mode.
-- Preserve original gameplay geometry and collisions.
+This is a procedural graphics alpha, not a connected generative-AI service. The style field currently selects palette channels; it does not understand arbitrary art directions or generate bespoke geometry. Only solid blocks are supported in this first alpha. Spikes, triggers, backgrounds and other object types are not decorated yet.
 
-These are planned features, not implemented functionality.
+Please test on a copy of a level first and verify the result in the editor before using it in a published level.
+
+## Build
+
+Pushes to `main` trigger the Android64 GitHub Actions build. Download the `AI-AUTO-DECORATOR-Android64` artifact from the latest successful workflow run and install the included `.geode` file with Geode.
