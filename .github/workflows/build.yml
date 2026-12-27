@@ -25,17 +25,22 @@ jobs:
           target: Android64
           configure-args: -DCMAKE_UNITY_BUILD=OFF
 
-      - name: Prepare clearly named Geode package
+      - name: Validate and prepare installable Geode package
         shell: bash
         run: |
+          set -euo pipefail
           PACKAGE=$(find "${{ steps.build.outputs.build-output }}" -type f -name '*.geode' -print -quit)
           test -n "$PACKAGE"
-          cp "$PACKAGE" "AI Auto Decorator nuovo.geode"
+          unzip -tq "$PACKAGE"
+          unzip -Z1 "$PACKAGE" | grep -Fxq 'mod.json'
+          unzip -Z1 "$PACKAGE" | grep -Fxq 'ai.decorator.android64.so'
+          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.6.0-ANDROID64.geode"
+          test -s "AI-AUTO-DECORATOR-0.6.0-ANDROID64.geode"
 
       - name: Upload installable Geode package
         uses: actions/upload-artifact@v4
         with:
-          name: AI-AUTO-DECORATOR-ALPHA
-          path: AI Auto Decorator nuovo.geode
+          name: AI-AUTO-DECORATOR-0.6.0-ANDROID64-GEODE
+          path: AI-AUTO-DECORATOR-0.6.0-ANDROID64.geode
           if-no-files-found: error
           retention-days: 30
