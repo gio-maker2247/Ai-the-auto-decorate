@@ -17,6 +17,19 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
+      - name: Convert custom SVG block designs into game textures
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p resources
+          for source in resources/*.svg; do
+            name=$(basename "$source" .svg)
+            rsvg-convert -w 256 -h 256 "$source" -o "resources/$name.png"
+          done
+          test "$(find resources -maxdepth 1 -name 'block-*.png' | wc -l)" -eq 16
+
       - name: Build Geode mod
         id: build
         uses: geode-sdk/build-geode-mod@main
@@ -34,14 +47,14 @@ jobs:
           unzip -tq "$PACKAGE"
           unzip -Z1 "$PACKAGE" | grep -Fxq 'mod.json'
           unzip -Z1 "$PACKAGE" | grep -Fxq 'ai.decorator.android64.so'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.6.6"'
-          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.6.6-ANDROID64.geode"
-          test -s "AI-AUTO-DECORATOR-0.6.6-ANDROID64.geode"
+          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.6.6v2"'
+          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.6.6v2-ANDROID64.geode"
+          test -s "AI-AUTO-DECORATOR-0.6.6v2-ANDROID64.geode"
 
       - name: Upload installable Geode package
         uses: actions/upload-artifact@v4
         with:
-          name: AI-AUTO-DECORATOR-0.6.6-ANDROID64-GEODE
-          path: AI-AUTO-DECORATOR-0.6.6-ANDROID64.geode
+          name: AI-AUTO-DECORATOR-0.6.6v2-ANDROID64-GEODE
+          path: AI-AUTO-DECORATOR-0.6.6v2-ANDROID64.geode
           if-no-files-found: error
           retention-days: 30
