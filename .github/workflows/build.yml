@@ -37,6 +37,8 @@ jobs:
           sed -i '/if (PROJECT_IS_TOP_LEVEL)/,/endif()/d' external/CustomObjectsAPI/CMakeLists.txt
           sed -i '/setup_geode_mod(${PROJECT_NAME})/d' external/CustomObjectsAPI/CMakeLists.txt
           sed -i '/add_subdirectory($ENV{GEODE_SDK}/d' external/CustomObjectsAPI/CMakeLists.txt
+          # The editor-tab integration is optional; AUTO DECORATE creates objects directly.
+          rm -f external/CustomObjectsAPI/src/hooks/EditorUI.cpp
           # Keep only required custom-object registration and rendering systems.
           python3 - <<'PY'
           p = "external/CustomObjectsAPI/src/CustomObjectsManager.cpp"
@@ -52,6 +54,7 @@ jobs:
           test -f external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
           test -f external/CustomObjectsAPI/src/hooks/GJBaseGameLayer.cpp
           test -f external/CustomObjectsAPI/src/hooks/GameObject.cpp
+          ! test -f external/CustomObjectsAPI/src/hooks/EditorUI.cpp
 
       - name: Convert custom SVG block designs into game textures
         shell: bash
@@ -92,8 +95,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AI-AUTO-DECORATOR-0.7.0-ANDROID64-GEODE
-          path: |
-            AI-AUTO-DECORATOR-0.7.0-ANDROID64.geode
-            CUSTOM-OBJECTS-API-1.0.0-ANDROID64.geode
+          path: AI-AUTO-DECORATOR-0.7.0-ANDROID64.geode
           if-no-files-found: error
           retention-days: 30
