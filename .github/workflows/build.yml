@@ -34,7 +34,8 @@ jobs:
           # included before CustomObjectBase / CustomGameObject are parsed.
           # Without these includes gd::string/vector and GameObject inheritance
           # are unresolved on the Geode 6.2 Android64 toolchain.
-          sed -i '1i #include <Geode/Geode.hpp>\\n#include <Geode/binding/GameObject.hpp>' external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
+          sed -i '1i #include <Geode/binding/GameObject.hpp>' external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
+          sed -i '1i #include <Geode/Geode.hpp>' external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
 
       - name: Convert custom SVG block designs into game textures
         shell: bash
