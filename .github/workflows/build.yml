@@ -63,7 +63,7 @@ jobs:
           # uses old GD types. Keep the manager's custom-object registration core.
           p = "external/CustomObjectsAPI/src/CustomObjectsManager.cpp"
           s = open(p).read()
-          s = s.replace('#include "object/ModTriggerObject.hpp"\\n', '')
+          s = "\\n".join(line for line in s.splitlines() if 'object/ModTriggerObject.hpp' not in line)
           a = s.index('    auto trigger = new CustomObjectConfig<ModTriggerObject>')
           b = s.index('    return registeredMods.emplace_back(registeredMod);', a)
           s = s[:a] + s[b:]
