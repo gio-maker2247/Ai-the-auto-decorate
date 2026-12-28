@@ -22,15 +22,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch rewrite https://github.com/glow13/CustomObjectsAPI.git external/CustomObjectsAPI
+          # Pin the exact API release declared in mod.json/CMake.
+          # Do not use the moving "rewrite" development branch.
+          git clone --depth 1 --branch v1.0.0-beta.1 https://github.com/glow13/CustomObjectsAPI.git external/CustomObjectsAPI
           mkdir -p external/CustomObjectsAPI/include/glow12.custom-objects-api
           ln -s .. external/CustomObjectsAPI/include/glow12.custom-objects-api/include
           test -f external/CustomObjectsAPI/include/glow12.custom-objects-api/include/CustomObjectsAPI.hpp
-          # The upstream rewrite branch omits required binding includes and uses a
-          # dependent-base call that does not compile with the Geode 6.2 SDK.
-          sed -i '1i #include <Geode/binding/GameObject.hpp>\n#include <Geode/binding/GJBaseGameLayer.hpp>\n#include <Geode/binding/PlayerObject.hpp>' external/CustomObjectsAPI/include/CustomObjectBase.hpp
-          sed -i '1i #include <Geode/binding/GameObject.hpp>' external/CustomObjectsAPI/objects/CustomGameObject.hpp
-          sed -i 's/CustomObjectBase::init()/CustomObjectBase<GameObject>::init()/' external/CustomObjectsAPI/objects/CustomGameObject.hpp
+          test -f external/CustomObjectsAPI/include/glow12.custom-objects-api/include/object/CustomObjectBase.hpp
+          test -f external/CustomObjectsAPI/objects/CustomGameObject.hpp
 
       - name: Convert custom SVG block designs into game textures
         shell: bash
