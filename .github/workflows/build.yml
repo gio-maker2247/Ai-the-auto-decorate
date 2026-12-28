@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - v0.6.6v2-custom-sprite-blocks
+      - v0.7.1-startup-crash-fix
 
 permissions:
   contents: read
