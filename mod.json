@@ -6,10 +6,23 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "developer": "gio-maker2247",
-  "description": "0.7.0: Single-package AI AUTO DECORATOR with embedded Custom Objects API and 16 original custom sprite decoration objects. Original gameplay blocks and collision are untouched.",
+  "description": "0.7.1: Startup crash fix. Single-package AI AUTO DECORATOR with embedded Custom Objects API and 16 custom sprite decoration objects.",
+  "early-load": true,
   "settings": {
+    "force-generation": {
+      "name": "Force Spritesheet Generation",
+      "description": "Regenerate custom object sprite atlases on startup. Keep disabled for normal use.",
+      "type": "bool",
+      "default": false
+    },
+    "disable-aa": {
+      "name": "Disable Sprite Anti-Aliasing",
+      "description": "Disable smoothing on generated custom object sprites.",
+      "type": "bool",
+      "default": false
+    },
     "style-prompt": {
       "name": "STYLE",
       "description": "Choose the overall visual theme.",
