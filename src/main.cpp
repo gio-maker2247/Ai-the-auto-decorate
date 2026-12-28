@@ -21,11 +21,13 @@ static std::string lower(std::string value) {
 static Palette paletteFor(const std::string& rawStyle) {
     const auto style = lower(rawStyle);
     if (style.find("ice") != std::string::npos) return {2, 3, 4};
+    if (style.find("void") != std::string::npos) return {4, 1, 3};
     if (style.find("fantasy") != std::string::npos) return {3, 4, 2};
     if (style.find("anime") != std::string::npos) return {2, 3, 1};
     if (style.find("minecraft") != std::string::npos) return {3, 4, 1};
     if (style.find("fire") != std::string::npos) return {1, 2, 3};
     if (style.find("cyberpunk") != std::string::npos) return {3, 1, 4};
+    if (style.find("neon") != std::string::npos) return {1, 3, 2};
     return {1, 2, 3};
 }
 static void number(std::ostringstream& out, float value) {
