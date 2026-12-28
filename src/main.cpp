@@ -72,7 +72,7 @@ $execute {
     ai_decorator::registerCustomBlocks();
 }
 
-// Real in-editor settings window. Every choice is saved immediately to Geode settings.
+// 0.6.6-v2 custom sprite object pipeline. Settings are saved immediately to Geode.
 class AIADSettingsPanel : public CCLayerColor {
     std::vector<std::string> m_styles{"AI Neon","Cyberpunk","Anime","Fantasy","Minecraft","Fire","Ice"};
     std::vector<std::string> m_features{"Glow","Tech","Ornate","Crystal","Minimal"};
