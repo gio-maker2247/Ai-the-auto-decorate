@@ -6,9 +6,9 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "developer": "gio-maker2247",
-  "description": "0.8.1: mixed compositions built from original Geometry Dash block objects, with varied geometry and preassigned palette colors. Original gameplay blocks remain untouched.",
+  "description": "0.8.2: cohesive decorated blocks built only from safe vanilla block panels, with embedded per-object HSV theme colors. No hazards, spikes, portals, or gameplay changes.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
