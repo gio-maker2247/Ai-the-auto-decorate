@@ -75,7 +75,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
         piece(bevel,0,0,.92f,0,main,detail,3);
         piece(mechTop,0,0,.61f,0,detail,accent,4);
         piece(bevelInner,0,0,.34f,0,accent,main,5);
-        if (!minimal) {
+        if (!minimal && !lowDetail) {
             for (int x : {-1,1}) for (int y : {-1,1})
                 piece(bevelOuter,x*.36f,y*.36f,.20f,45,main,accent,6);
             piece(mechCorner,-.40f,0,.17f,0,accent,detail,6);
@@ -86,7 +86,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
         piece(bevelOuter,0,0,.91f,45,main,detail,3);
         piece(bevelInner,0,0,.66f,45,detail,accent,4);
         piece(inner,0,0,.39f,45,accent,main,5);
-        if (!minimal) {
+        if (!minimal && !lowDetail) {
             piece(mechCorner,0,-.39f,.22f,0,main,accent,6);
             piece(mechCorner,0,.39f,.22f,180,main,accent,6);
             piece(bevelOuter,-.39f,0,.20f,90,accent,detail,6);
@@ -98,7 +98,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
         piece(mech,.0f,0,.94f,0,main,detail,3);
         piece(mechInner,-.12f,.10f,.57f,0,detail,accent,4);
         piece(mechTop,.16f,-.12f,.31f,0,accent,main,5);
-        if (!minimal) {
+        if (!minimal && !lowDetail) {
             piece(mechCorner,-.39f,.34f,.19f,0,accent,detail,6);
             piece(mechCorner,.39f,-.34f,.19f,180,accent,detail,6);
             piece(bevelOuter,-.40f,-.28f,.14f,90,main,accent,6);
@@ -112,6 +112,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
         // Pixel/grid tile: nine distinct square cells, not a nested frame.
         const int cells[3][3]={{mech,mechTop,mech},{mechTop,mechInner,mechTop},{mech,mechTop,mech}};
         for (int x=-1;x<=1;++x) for (int y=-1;y<=1;++y) {
+            if (lowDetail && (x != 0 || y != 0)) continue;
             const int id=cells[y+1][x+1];
             const float hue=((x+y)&1)?detail:main;
             piece(id,x*.29f,y*.29f,.25f,0,hue,(x==0&&y==0)?accent:detail,3+((x==0&&y==0)?2:0));
@@ -123,7 +124,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
         piece(bevel,0,-.16f,.91f,0,main,detail,3);
         piece(bevelOuter,0,.13f,.64f,45,detail,accent,4);
         piece(mechTop,0,.34f,.35f,0,accent,main,5);
-        if (!minimal) {
+        if (!minimal && !lowDetail) {
             piece(bevelOuter,-.34f,-.30f,.24f,-25,main,accent,6);
             piece(bevelOuter,.34f,-.30f,.24f,25,main,accent,6);
             piece(mechCorner,0,.48f,.16f,0,accent,detail,7);
@@ -136,7 +137,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
         // Frosted snowflake: six radial arms around a small crystal center.
         piece(inner,0,0,.52f,45,main,detail,3);
         piece(bevelOuter,0,0,.25f,45,accent,main,5);
-        if (!minimal) {
+        if (!minimal && !lowDetail) {
             for (int i=0;i<4;++i) {
                 const float angle=static_cast<float>(i)*90.f;
                 const float dx=(i==0?0.f:(i==1?.36f:(i==2?0.f:-.36f)));
@@ -151,7 +152,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
         piece(mech,0,0,.94f,0,main,detail,3);
         piece(bevel,0,0,.72f,0,detail,accent,4);
         piece(mechTop,0,0,.43f,0,accent,main,5);
-        if (!minimal) {
+        if (!minimal && !lowDetail) {
             for (int x : {-1,1}) for (int y : {-1,1})
                 piece(mechCorner,x*.37f,y*.37f,.18f,45,accent,detail,6);
             if (tech) {
@@ -161,7 +162,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
         }
     }
     (void)count;
-    (void)lowDetail;
+    
 }
 
 }
