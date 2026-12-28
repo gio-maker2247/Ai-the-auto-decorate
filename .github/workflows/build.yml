@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - v0.6.7-ai-animated-blocks
+      - v0.8.0-vanilla-object-themes
 
 permissions:
   contents: read
@@ -35,14 +36,14 @@ jobs:
           unzip -tq "$PACKAGE"
           unzip -Z1 "$PACKAGE" | grep -Fxq 'mod.json'
           unzip -Z1 "$PACKAGE" | grep -Fxq 'ai.decorator.android64.so'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.6.7"'
-          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.6.7-ANDROID64.geode"
+          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.8.0"'
+          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.8.0-ANDROID64.geode"
           test -s "AI-AUTO-DECORATOR-0.6.7-ANDROID64.geode"
 
       - name: Upload installable Geode package
         uses: actions/upload-artifact@v4
         with:
-          name: AI-AUTO-DECORATOR-0.6.7-ANDROID64-GEODE
+          name: AI-AUTO-DECORATOR-0.8.0-ANDROID64-GEODE
           path: AI-AUTO-DECORATOR-0.6.7-ANDROID64.geode
           if-no-files-found: error
           retention-days: 30
