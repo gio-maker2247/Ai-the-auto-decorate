@@ -40,7 +40,7 @@ jobs:
           )
           object_target = "add_library(${PROJECT_NAME} OBJECT ${SOURCES})"
           s = s.replace(object_target, object_target + chr(10) + "target_link_libraries(${PROJECT_NAME} geode-sdk)")
-          s = "\\n".join(
+          s = chr(10).join(
               line for line in s.splitlines()
               if not line.strip().startswith("add_subdirectory($ENV{GEODE_SDK}")
           )
