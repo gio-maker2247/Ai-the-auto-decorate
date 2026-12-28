@@ -6,9 +6,9 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "developer": "gio-maker2247",
-  "description": "0.7.1: Startup crash fix. Single-package AI AUTO DECORATOR with embedded Custom Objects API and 16 custom sprite decoration objects.",
+  "description": "0.7.2 diagnostic build: custom-object API and custom sprite assets disabled to isolate startup crashes.",
   "early-load": true,
   "settings": {
     "force-generation": {
@@ -66,10 +66,5 @@
       "max": 500
     }
   },
-  "dependencies": {},
-  "resources": {
-    "sprites": [
-      "resources/*.png"
-    ]
-  }
+  "dependencies": {}
 }
