@@ -1,25 +1,42 @@
 {
   "geode": "6.2.0",
-  "gd": { "win": "2.2091", "android": "2.2091" },
+  "gd": {
+    "win": "2.2091",
+    "android": "2.2091"
+  },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.6.6",
+  "version": "0.6.6v2",
   "developer": "gio-maker2247",
-  "description": "0.6.6: refined layered procedural neon decoration, editor STYLE/FEATURE panel, and safer no-touch accent objects. Original gameplay blocks and collision remain untouched.",
+  "description": "0.6.6v2: 16 registered custom sprite decoration objects. Auto Decorate places original sprite-based objects; vanilla solid blocks and gameplay collision are not altered.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
       "description": "Choose the overall visual theme.",
       "type": "string",
       "default": "AI Neon",
-      "options": ["AI Neon", "Cyberpunk", "Anime", "Fantasy", "Minecraft", "Fire", "Ice"]
+      "options": [
+        "AI Neon",
+        "Cyberpunk",
+        "Anime",
+        "Fantasy",
+        "Minecraft",
+        "Fire",
+        "Ice"
+      ]
     },
     "feature-preset": {
       "name": "FEATURE",
       "description": "Choose the generated block treatment.",
       "type": "string",
       "default": "Glow",
-      "options": ["Glow", "Tech", "Ornate", "Crystal", "Minimal"]
+      "options": [
+        "Glow",
+        "Tech",
+        "Ornate",
+        "Crystal",
+        "Minimal"
+      ]
     },
     "low-detail": {
       "name": "Low Detail Mode",
@@ -35,5 +52,16 @@
       "min": 1,
       "max": 500
     }
+  },
+  "dependencies": {
+    "glow12.custom-objects-api": {
+      "version": ">=v1.0.0",
+      "required": true
+    }
+  },
+  "resources": {
+    "sprites": [
+      "resources/*.png"
+    ]
   }
 }
