@@ -8,7 +8,7 @@
 #include <vector>
 #include <fmt/format.h>
 #include <array>
-#include <glow12.custom-objects-api/include/CustomObjectsAPI.hpp>
+#include <CustomObjectsAPI.hpp>
 
 using namespace geode::prelude;
 
