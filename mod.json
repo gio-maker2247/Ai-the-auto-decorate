@@ -6,9 +6,9 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "developer": "gio-maker2247",
-  "description": "0.8.5: distinct vanilla-object layouts per style, feature-wide recipes, and style-specific decoration across the block interior. No hazards, spikes, portals, or gameplay changes.",
+  "description": "0.8.6: full-face, style-specific block mosaics with an Interior Block Decoration ON/OFF setting. Uses vanilla decorative pieces; original gameplay blocks and collisions remain untouched.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
@@ -51,6 +51,12 @@
       "default": 250,
       "min": 1,
       "max": 500
+    },
+    "interior-block-decoration": {
+      "name": "Interior Block Decoration",
+      "description": "Decorate the entire inner face of generated blocks. Turn OFF to keep perimeter decoration only.",
+      "type": "bool",
+      "default": true
     }
   }
 }
