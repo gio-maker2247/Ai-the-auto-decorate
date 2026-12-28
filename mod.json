@@ -6,37 +6,23 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "developer": "gio-maker2247",
-  "description": "0.8.0: vanilla Geometry Dash object-only themed block compositions. No custom sprites, textures, or custom-object APIs; gameplay blocks and collisions remain unchanged.",
+  "description": "0.8.1: mixed compositions built from original Geometry Dash block objects, with varied geometry and preassigned palette colors. Original gameplay blocks remain untouched.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
       "description": "Choose the overall visual theme.",
       "type": "string",
       "default": "AI Neon",
-      "options": [
-        "AI Neon",
-        "Cyberpunk",
-        "Anime",
-        "Fantasy",
-        "Minecraft",
-        "Fire",
-        "Ice"
-      ]
+      "options": ["AI Neon", "Cyberpunk", "Anime", "Fantasy", "Minecraft", "Fire", "Ice"]
     },
     "feature-preset": {
       "name": "FEATURE",
-      "description": "Choose the generated block treatment.",
+      "description": "Choose the generated block composition.",
       "type": "string",
       "default": "Glow",
-      "options": [
-        "Glow",
-        "Tech",
-        "Ornate",
-        "Crystal",
-        "Minimal"
-      ]
+      "options": ["Glow", "Tech", "Ornate", "Crystal", "Minimal"]
     },
     "low-detail": {
       "name": "Low Detail Mode",
