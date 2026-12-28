@@ -45,7 +45,8 @@ static void appendObject(std::ostringstream& out, int id, float x, float y,
     out << "a100a100a1a1;";
 }
 static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
-    const Palette& palette, const std::string& rawFeature, bool lowDetail, int variation) {
+    const Palette& palette, const std::string& rawStyle, const std::string& rawFeature, bool lowDetail, int variation) {
+    const auto style = lower(rawStyle);
     const auto feature = lower(rawFeature);
     const auto pos = source->getPosition();
     const float sx = std::max(0.1f, source->m_scaleX);
@@ -73,25 +74,57 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
     const float tileX = 15.f * sx;
     const float tileY = 15.f * sy;
 
-    // Concentric centered layers form one intentional decorated tile.
-    appendObject(out, basePanel, pos.x, pos.y, sx * 0.92f, sy * 0.92f,
+    // Each STYLE category gets its own recognizable vanilla-object recipe.
+    // Feature presets still refine that recipe; they do not replace the style.
+    int outerId = bevelPanel;
+    int middleId = innerPanel;
+    int coreId = topPanel;
+    int frameId = innerMechanical;
+    int motifId = cornerInner;
+    float outerScale = 0.92f, middleScale = 0.74f, coreScale = 0.48f;
+    float motifRotation = rotation;
+    if (style.find("anime") != std::string::npos) {
+        outerId = 70; middleId = 73; coreId = 77; frameId = 72; motifId = 71;
+        middleScale = 0.80f; coreScale = 0.56f; motifRotation += 45.f;
+    } else if (style.find("fantasy") != std::string::npos) {
+        outerId = 71; middleId = 72; coreId = 73; frameId = 78; motifId = 72;
+        outerScale = 0.88f; middleScale = 0.68f; coreScale = 0.42f;
+        motifRotation += 45.f;
+    } else if (style.find("cyberpunk") != std::string::npos) {
+        outerId = 76; middleId = 80; coreId = 77; frameId = 78; motifId = 71;
+        middleScale = 0.76f; coreScale = 0.52f;
+    } else if (style.find("minecraft") != std::string::npos) {
+        outerId = 76; middleId = 77; coreId = 80; frameId = 71; motifId = 78;
+        outerScale = 0.94f; middleScale = 0.70f; coreScale = 0.44f;
+    } else if (style.find("fire") != std::string::npos) {
+        outerId = 70; middleId = 71; coreId = 78; frameId = 72; motifId = 77;
+        middleScale = 0.72f; coreScale = 0.46f; motifRotation += 45.f;
+    } else if (style.find("ice") != std::string::npos) {
+        outerId = 73; middleId = 70; coreId = 72; frameId = 80; motifId = 71;
+        outerScale = 0.90f; middleScale = 0.72f; coreScale = 0.40f;
+    } else if (style.find("neon") != std::string::npos) {
+        outerId = 76; middleId = 70; coreId = 77; frameId = 80; motifId = 78;
+        middleScale = 0.78f; coreScale = 0.50f;
+    }
+
+    appendObject(out, basePanel, pos.x, pos.y, sx * outerScale, sy * outerScale,
         rotation, baseHue, detailHue, 3);
-    appendObject(out, bevelPanel, pos.x, pos.y, sx * 0.78f, sy * 0.78f,
+    appendObject(out, outerId, pos.x, pos.y, sx * middleScale, sy * middleScale,
         rotation, detailHue, accentHue, 4);
-    appendObject(out, tech ? topPanel : innerPanel, pos.x, pos.y,
-        sx * 0.61f, sy * 0.61f, rotation, accentHue, baseHue, 5);
+    appendObject(out, middleId, pos.x, pos.y, sx * coreScale, sy * coreScale,
+        rotation, accentHue, baseHue, 5);
     if (!minimal) {
-        appendObject(out, ornate ? cornerOuter : innerMechanical, pos.x, pos.y,
-            sx * 0.39f, sy * 0.39f, rotation, baseHue, accentHue, 6);
-        appendObject(out, crystal ? cornerInner : topPanel, pos.x, pos.y,
-            sx * 0.22f, sy * 0.22f, rotation + (phase % 2 ? 45.f : 0.f),
+        appendObject(out, feature.find("tech") != std::string::npos ? topPanel : frameId,
+            pos.x, pos.y, sx * 0.32f, sy * 0.32f, rotation,
+            baseHue, accentHue, 6);
+        appendObject(out, (crystal || style.find("fantasy") != std::string::npos) ? motifId : coreId,
+            pos.x, pos.y, sx * 0.19f, sy * 0.19f, motifRotation,
             accentHue, detailHue, 7);
     }
 
     if (lowDetail || minimal) return;
 
-    // Four identical corner details, mirrored and kept inside the tile.
-    const int cornerId = tech ? mechanicalOuter : (ornate ? cornerOuter : cornerInner);
+    const int cornerId = tech ? mechanicalOuter : motifId;
     const float insetX = tileX * 0.43f;
     const float insetY = tileY * 0.43f;
     const float cornerScaleX = sx * (crystal ? 0.13f : 0.16f);
@@ -226,7 +259,7 @@ class $modify(AIAD_EditorUI, EditorUI) {
             if(!object || object->m_objectType!=GameObjectType::Solid || processed>=limit) continue;
             // Preserve the original gameplay block. Decoration is created
             // as separate objects to avoid unsafe color-channel access.
-            ai_decorator::appendDecoratedBlock(data,object,palette,feature,low,processed);
+            ai_decorator::appendDecoratedBlock(data,object,palette,style,feature,low,processed);
             ++processed;
         }
         if(!processed) { FLAlertLayer::create("AI AUTO DECORATOR","NO SUPPORTED SOLID BLOCKS FOUND","OK")->show(); return; }
