@@ -23,11 +23,12 @@ static void registerCustomBlocks() {
     const auto modID = Mod::get()->getID();
     for (size_t i = 0; i < SPRITE_NAMES.size(); ++i) {
         const auto name = std::string(SPRITE_NAMES[i]);
+        // The API's first argument is the actual custom sprite filename.
+        // It creates a new object ID whose main texture is this mod-owned PNG.
         auto&& config = CustomObjectsAPI::registerCustomObject(
-            fmt::format("{}/custom-block-{}", modID, name)
+            fmt::format("{}/block-{}.png", modID, name), 30, 30
         );
-        config.setMainSprite(fmt::format("{}/block-{}.png", modID, name), 30, 30)
-            .setObjectType(GameObjectType::Decoration)
+        config.setObjectType(GameObjectType::Decoration)
             .setBoxSize(30, 30)
             .setDisableBatchRender();
         CUSTOM_OBJECT_IDS[i] = config.getObjectID();
