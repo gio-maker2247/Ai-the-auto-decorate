@@ -1,13 +1,14 @@
-# AI AUTO DECORATOR 0.8.6
+# AI AUTO DECORATOR 0.8.7
 
 Android64 Geode mod for Geometry Dash 2.2091 / Geode 6.2.0.
 
-## 0.8.6 — Full interior block decoration
+## 0.8.7 — Layered block compositions
 
-- Generates style-specific decorative mosaics across the visible face of selected solid blocks, not just around their borders.
-- Adds the **Interior Block Decoration** setting with **ON/OFF** control (default: ON).
-- OFF keeps the perimeter/theme decoration while disabling the inner-face mosaic and center motif.
-- Preserves the original gameplay block and collision; generated visual layers use existing vanilla decorative pieces.
+- Replaces the repetitive 5x5 interior tile carpet with authored-looking, layered compositions.
+- Each theme gets its own focal emblem, structural framing, side details and decorative finish.
+- Four arrangement variations reduce the repeated-stamp look across selected blocks.
+- Keeps **Interior Block Decoration** ON/OFF (default: ON). OFF leaves only perimeter/theme decoration.
+- Preserves original gameplay blocks and collision; generated visual layers use existing vanilla decorative pieces.
 - Supports AI Neon, Cyberpunk, Anime, Fantasy, Minecraft, Fire, and Ice themes.
 
 ## Build
