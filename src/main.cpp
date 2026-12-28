@@ -425,6 +425,7 @@ class $modify(AIAD_EditorUI, EditorUI) {
         const auto style=Mod::get()->getSettingValue<std::string>("style-prompt");
         const auto feature=Mod::get()->getSettingValue<std::string>("feature-preset");
         const bool low=Mod::get()->getSettingValue<bool>("low-detail");
+        const bool interior=Mod::get()->getSettingValue<bool>("interior-block-decoration");
         const int limit=std::clamp(Mod::get()->getSettingValue<int>("max-blocks-per-run"),1,500);
         const auto palette=ai_decorator::paletteFor(style);
         std::ostringstream data; int processed=0;
@@ -432,7 +433,7 @@ class $modify(AIAD_EditorUI, EditorUI) {
             if(!object || object->m_objectType!=GameObjectType::Solid || processed>=limit) continue;
             // Preserve the original gameplay block. Decoration is created
             // as separate objects to avoid unsafe color-channel access.
-            ai_decorator::appendDecoratedBlock(data,object,palette,style,feature,low,processed);
+            ai_decorator::appendDecoratedBlock(data,object,palette,style,feature,low,interior,processed);
             ++processed;
         }
         if(!processed) { FLAlertLayer::create("AI AUTO DECORATOR","NO SUPPORTED SOLID BLOCKS FOUND","OK")->show(); return; }
