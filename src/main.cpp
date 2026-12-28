@@ -28,9 +28,10 @@ static void registerCustomBlocks() {
         auto&& config = CustomObjectsAPI::registerCustomObject(
             fmt::format("{}/block-{}.png", modID, name), 30, 30
         );
+        // Keep default batch mode 10 so the API includes this texture in its
+        // generated spritesheet. Disabling batching skips sprite registration.
         config.setObjectType(GameObjectType::Decoration)
-            .setBoxSize(30, 30)
-            .setDisableBatchRender();
+            .setBoxSize(30, 30);
         CUSTOM_OBJECT_IDS[i] = config.getObjectID();
     }
 }
