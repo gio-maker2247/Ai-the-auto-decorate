@@ -1,36 +1,44 @@
-name: Build AI AUTO DECORATOR 0.7.3 API diagnostic
+name: Build AI AUTO DECORATOR Android64
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - v0.7.3-api-no-textures-diagnostic
+      - main
+      - v0.6.6v2-custom-sprite-blocks
+      - v0.7.4-startup-crash-fix
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build Android64 API diagnostic
+    name: Build Android64
     runs-on: ubuntu-latest
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Fetch and prepare embedded Custom Objects API (without registering custom sprites)
+      - name: Fetch and prepare embedded Custom Objects API
         shell: bash
         run: |
           set -euo pipefail
           git clone --depth 1 --branch v1.0.0-beta.1 https://github.com/glow13/CustomObjectsAPI.git external/CustomObjectsAPI
+          # Port upstream API headers and sources to the Geode 6.2 / GD 2.2091 ABI.
           sed -i '1i #include <Geode/binding/GameObject.hpp>' external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
           sed -i '1i #include <Geode/Geode.hpp>' external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
           sed -i 's/gd::string/std::string/g; s/gd::vector/std::vector/g' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
           sed -i '1i #include <vector>' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
           sed -i '1i #include <string>' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
+          # Rewrite upstream CMake deterministically: API compiles as an object
+          # library and must not create another Geode package or SDK instance.
           python3 - <<'PY'
           p = "external/CustomObjectsAPI/CMakeLists.txt"
           s = open(p).read()
-          s = s.replace("add_library(${PROJECT_NAME} SHARED ${SOURCES})", "add_library(${PROJECT_NAME} OBJECT ${SOURCES})")
+          s = s.replace(
+              "add_library(${PROJECT_NAME} SHARED ${SOURCES})",
+              "add_library(${PROJECT_NAME} OBJECT ${SOURCES})"
+          )
           object_target = "add_library(${PROJECT_NAME} OBJECT ${SOURCES})"
           api_geode_usage = """target_link_libraries(${PROJECT_NAME} GeodeBindings)
           target_compile_definitions(${PROJECT_NAME} PRIVATE
@@ -41,12 +49,17 @@ jobs:
           s = s.replace(object_target, object_target + chr(10) + api_geode_usage)
           s = s.replace("setup_geode_mod(${PROJECT_NAME})", "")
           s = s.replace("${CMAKE_SOURCE_DIR}/include", "${CMAKE_CURRENT_SOURCE_DIR}/include")
-          s = chr(10).join(line for line in s.splitlines() if not line.strip().startswith("add_subdirectory($ENV{GEODE_SDK}"))
+          s = chr(10).join(
+              line for line in s.splitlines()
+              if not line.strip().startswith("add_subdirectory($ENV{GEODE_SDK}")
+          )
           if "add_subdirectory($ENV{GEODE_SDK}" in s or "setup_geode_mod(" in s:
               raise RuntimeError("API CMake still attempts to create a separate Geode mod")
           open(p, "w").write(s)
           PY
+          # The editor-tab integration is optional; AUTO DECORATE creates objects directly.
           rm -f external/CustomObjectsAPI/src/hooks/EditorUI.cpp
+          # Keep only required custom-object registration and rendering systems.
           python3 - <<'PY'
           p = "external/CustomObjectsAPI/src/CustomObjectsManager.cpp"
           s = open(p).read().replace('#include "object/ModTriggerObject.hpp"', '')
@@ -63,14 +76,28 @@ jobs:
           test -f external/CustomObjectsAPI/src/hooks/GameObject.cpp
           ! test -f external/CustomObjectsAPI/src/hooks/EditorUI.cpp
 
+      - name: Convert custom SVG block designs into game textures
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p resources
+          for source in resources/*.svg; do
+            name=$(basename "$source" .svg)
+            rsvg-convert -w 256 -h 256 "$source" -o "resources/$name.png"
+          done
+          test "$(find resources -maxdepth 1 -name 'block-*.png' | wc -l)" -eq 16
+
       - name: Build Geode mod
+        id: build
         uses: geode-sdk/build-geode-mod@main
         with:
           sdk: given
           target: Android64
           configure-args: -DCMAKE_UNITY_BUILD=OFF
 
-      - name: Validate single installable 0.7.3 API diagnostic package
+      - name: Validate single installable 0.7.4 Geode package
         shell: bash
         run: |
           set -euo pipefail
@@ -79,15 +106,18 @@ jobs:
           unzip -tq "$PACKAGE"
           unzip -Z1 "$PACKAGE" | grep -Fxq 'mod.json'
           unzip -Z1 "$PACKAGE" | grep -Fxq 'ai.decorator.android64.so'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.7.3"'
-          ! unzip -Z1 "$PACKAGE" | grep -Eq '^resources/.*\.png$'
-          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.7.3-ANDROID64-API-DIAGNOSTIC.geode"
-          test -s "AI-AUTO-DECORATOR-0.7.3-ANDROID64-API-DIAGNOSTIC.geode"
+          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.7.4"'
+          unzip -p "$PACKAGE" mod.json | grep -Fq '"early-load": true'
+          unzip -p "$PACKAGE" mod.json | grep -Fq '"force-generation"'
+          unzip -p "$PACKAGE" mod.json | grep -Fq '"disable-aa"'
+          ! unzip -p "$PACKAGE" mod.json | grep -Fq 'glow12.custom-objects-api'
+          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.7.4-ANDROID64.geode"
+          test -s "AI-AUTO-DECORATOR-0.7.4-ANDROID64.geode"
 
-      - name: Upload API diagnostic Geode package
+      - name: Upload installable Geode package
         uses: actions/upload-artifact@v4
         with:
-          name: AI-AUTO-DECORATOR-0.7.3-ANDROID64-API-DIAGNOSTIC
-          path: AI-AUTO-DECORATOR-0.7.3-ANDROID64-API-DIAGNOSTIC.geode
+          name: AI-AUTO-DECORATOR-0.7.4-ANDROID64-GEODE
+          path: AI-AUTO-DECORATOR-0.7.4-ANDROID64.geode
           if-no-files-found: error
           retention-days: 30
