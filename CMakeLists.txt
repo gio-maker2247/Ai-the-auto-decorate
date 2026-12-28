@@ -26,5 +26,5 @@ if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/CustomObjectsAPI/include")
 endif()
 
 setup_geode_mod(${PROJECT_NAME}
-    EXTERNALS glow12.custom-objects-api:>=1.0.0-beta.1
+    EXTERNALS glow12.custom-objects-api:1.0.0-beta.1
 )
