@@ -39,7 +39,21 @@ jobs:
               "add_library(${PROJECT_NAME} OBJECT ${SOURCES})"
           )
           object_target = "add_library(${PROJECT_NAME} OBJECT ${SOURCES})"
-          s = s.replace(object_target, object_target + chr(10) + "target_link_libraries(${PROJECT_NAME} geode-sdk)")
+          geode_usage = """get_target_property(GEODE_INCLUDE_DIRS geode-sdk INTERFACE_INCLUDE_DIRECTORIES)
+          target_include_directories(${PROJECT_NAME} PRIVATE ${GEODE_INCLUDE_DIRS})
+          get_target_property(GEODE_SYSTEM_INCLUDE_DIRS geode-sdk INTERFACE_SYSTEM_INCLUDE_DIRECTORIES)
+          if (GEODE_SYSTEM_INCLUDE_DIRS)
+              target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE ${GEODE_SYSTEM_INCLUDE_DIRS})
+          endif()
+          get_target_property(GEODE_COMPILE_DEFINITIONS geode-sdk INTERFACE_COMPILE_DEFINITIONS)
+          if (GEODE_COMPILE_DEFINITIONS)
+              target_compile_definitions(${PROJECT_NAME} PRIVATE ${GEODE_COMPILE_DEFINITIONS})
+          endif()
+          get_target_property(GEODE_COMPILE_OPTIONS geode-sdk INTERFACE_COMPILE_OPTIONS)
+          if (GEODE_COMPILE_OPTIONS)
+              target_compile_options(${PROJECT_NAME} PRIVATE ${GEODE_COMPILE_OPTIONS})
+          endif()"""
+          s = s.replace(object_target, object_target + chr(10) + geode_usage)
           s = chr(10).join(
               line for line in s.splitlines()
               if not line.strip().startswith("add_subdirectory($ENV{GEODE_SDK}")
