@@ -6,7 +6,7 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.6.6v2",
+  "version": "0.6.6-v2",
   "developer": "gio-maker2247",
   "description": "0.6.6v2: 16 registered custom sprite decoration objects. Auto Decorate places original sprite-based objects; vanilla solid blocks and gameplay collision are not altered.",
   "settings": {
@@ -55,7 +55,7 @@
   },
   "dependencies": {
     "glow12.custom-objects-api": {
-      "version": ">=v1.0.0",
+      "version": ">=v1.0.0-beta.1",
       "required": true
     }
   },
