@@ -6,9 +6,9 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.6.7",
+  "version": "0.8.0",
   "developer": "gio-maker2247",
-  "description": "0.6.7: expanded procedural block treatments, style-specific palettes, deterministic per-block detailing, and editor settings. Decorations remain separate no-touch objects.",
+  "description": "0.8.0: vanilla Geometry Dash object-only themed block compositions. No custom sprites, textures, or custom-object APIs; gameplay blocks and collisions remain unchanged.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
