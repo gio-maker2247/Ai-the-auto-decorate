@@ -23,6 +23,8 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth 1 --branch rewrite https://github.com/glow13/CustomObjectsAPI.git external/CustomObjectsAPI
+          mkdir -p external/CustomObjectsAPI/include/glow12.custom-objects-api
+          ln -s .. external/CustomObjectsAPI/include/glow12.custom-objects-api/include
           test -f external/CustomObjectsAPI/include/glow12.custom-objects-api/include/CustomObjectsAPI.hpp
 
       - name: Convert custom SVG block designs into game textures
