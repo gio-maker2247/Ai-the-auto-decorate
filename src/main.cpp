@@ -48,66 +48,73 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
     const float sy = std::max(0.1f, source->m_scaleY);
     const float rotation = source->getRotation();
 
-    // Layered procedural treatment. Generated pieces remain separate no-touch objects;
-    // source blocks and gameplay collision are not modified.
-    appendObject(out, 467, pos.x, pos.y, sx, sy, rotation,
-        palette.mainColor, palette.detailColor, 2);
+    // Compose each treatment from multiple ORIGINAL Geometry Dash block objects.
+    // IDs 1-10 are built-in vanilla block pieces; no custom sprites or object IDs
+    // are registered. All generated pieces are flagged decoration/no-touch later.
+    const int phase = variation % 4;
+    const int edgeA = phase % 2 == 0 ? 1 : 2;
+    const int edgeB = phase % 2 == 0 ? 3 : 4;
+    const int cornerA = phase % 2 == 0 ? 5 : 6;
+    const int cornerB = phase % 2 == 0 ? 7 : 8;
+    const float unitX = 8.0f * sx;
+    const float unitY = 8.0f * sy;
+    const bool minimal = feature.find("minimal") != std::string::npos;
+    const bool ornate = feature.find("ornate") != std::string::npos;
+    const bool crystal = feature.find("crystal") != std::string::npos;
+    const bool tech = feature.find("tech") != std::string::npos;
 
-    if (feature.find("minimal") != std::string::npos) {
-        appendObject(out, 485, pos.x, pos.y, sx * 0.48f, sy * 0.48f,
-            rotation, palette.detailColor, palette.accentColor, 3);
-        return;
-    }
-
-    appendObject(out, 496, pos.x, pos.y, sx * 0.82f, sy * 0.82f,
+    // Four offset frame pieces, alternating object IDs and colors per source block.
+    appendObject(out, edgeA, pos.x - unitX, pos.y, sx * 0.48f, sy * 0.20f,
+        rotation, palette.mainColor, palette.detailColor, 3);
+    appendObject(out, edgeB, pos.x + unitX, pos.y, sx * 0.48f, sy * 0.20f,
         rotation, palette.detailColor, palette.accentColor, 3);
+    appendObject(out, edgeB, pos.x, pos.y - unitY, sx * 0.20f, sy * 0.48f,
+        rotation + 90.f, palette.mainColor, palette.accentColor, 3);
+    appendObject(out, edgeA, pos.x, pos.y + unitY, sx * 0.20f, sy * 0.48f,
+        rotation + 90.f, palette.detailColor, palette.mainColor, 3);
 
-    if (feature.find("crystal") != std::string::npos) {
-        appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
-            sx * 0.64f, sy * 0.64f, rotation, palette.accentColor,
-            palette.mainColor, 4);
-        if (!lowDetail) {
-            appendObject(out, 1020, pos.x, pos.y, sx * 0.28f, sy * 0.28f,
-                -rotation, palette.detailColor, palette.accentColor, 5);
-        }
-        return;
-    }
+    // Corner caps make a composite silhouette rather than a single repeated square.
+    appendObject(out, cornerA, pos.x - unitX, pos.y - unitY,
+        sx * 0.30f, sy * 0.30f, rotation, palette.accentColor, palette.mainColor, 4);
+    appendObject(out, cornerB, pos.x + unitX, pos.y + unitY,
+        sx * 0.30f, sy * 0.30f, rotation, palette.accentColor, palette.detailColor, 4);
+    appendObject(out, phase % 2 == 0 ? 9 : 10, pos.x + unitX, pos.y - unitY,
+        sx * 0.26f, sy * 0.26f, rotation + 45.f, palette.detailColor, palette.accentColor, 4);
+    appendObject(out, phase % 2 == 0 ? 10 : 9, pos.x - unitX, pos.y + unitY,
+        sx * 0.26f, sy * 0.26f, rotation - 45.f, palette.mainColor, palette.accentColor, 4);
 
-    if (feature.find("ornate") != std::string::npos) {
-        appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
-            sx * 0.56f, sy * 0.56f, rotation, palette.accentColor,
-            palette.detailColor, 4);
-        if (!lowDetail) {
-            const float side = variation % 2 == 0 ? 1.f : -1.f;
-            appendObject(out, 1020, pos.x + side * 8.f * sx, pos.y + 8.f * sy,
-                sx * 0.16f, sy * 0.16f, 45.f, palette.accentColor,
-                palette.mainColor, 5);
-            appendObject(out, 1020, pos.x - side * 8.f * sx, pos.y - 8.f * sy,
-                sx * 0.16f, sy * 0.16f, -45.f, palette.accentColor,
-                palette.mainColor, 5);
-        }
-        return;
-    }
+    if (minimal) return;
 
-    if (feature.find("tech") != std::string::npos) {
-        appendObject(out, 485, pos.x, pos.y, sx * 0.44f, sy * 0.44f,
-            rotation, palette.detailColor, palette.accentColor, 4);
-        if (!lowDetail) {
-            const float side = variation % 2 == 0 ? 1.f : -1.f;
-            appendObject(out, 1020, pos.x + side * 10.f * sx, pos.y + 10.f * sy,
-                sx * 0.18f, sy * 0.18f, 45.f, palette.accentColor,
-                palette.detailColor, 5);
-        }
-        return;
-    }
+    // A compact center medallion and a second offset detail layer.
+    appendObject(out, phase % 2 == 0 ? 5 : 7, pos.x, pos.y,
+        sx * 0.42f, sy * 0.42f, rotation, palette.detailColor, palette.accentColor, 5);
+    appendObject(out, phase % 2 == 0 ? 6 : 8, pos.x, pos.y,
+        sx * 0.22f, sy * 0.22f, rotation + (phase * 45.f),
+        palette.accentColor, palette.mainColor, 6);
 
-    // Glow/default treatment.
-    appendObject(out, variation % 2 == 0 ? 485 : 486, pos.x, pos.y,
-        sx * 0.52f, sy * 0.52f, rotation,
-        palette.detailColor, palette.accentColor, 4);
-    if (!lowDetail) {
-        appendObject(out, 1020, pos.x, pos.y, sx * 0.34f, sy * 0.34f,
-            -rotation, palette.accentColor, palette.detailColor, 5);
+    if (lowDetail) return;
+
+    // Theme presets change the composition, not merely the palette.
+    if (crystal) {
+        appendObject(out, 9, pos.x, pos.y + unitY * 1.55f, sx * 0.20f, sy * 0.34f,
+            45.f, palette.accentColor, palette.detailColor, 6);
+        appendObject(out, 10, pos.x, pos.y - unitY * 1.55f, sx * 0.20f, sy * 0.34f,
+            -45.f, palette.mainColor, palette.accentColor, 6);
+    } else if (ornate) {
+        appendObject(out, 9, pos.x - unitX * 1.55f, pos.y + unitY * 1.55f,
+            sx * 0.22f, sy * 0.22f, 45.f, palette.accentColor, palette.mainColor, 6);
+        appendObject(out, 10, pos.x + unitX * 1.55f, pos.y - unitY * 1.55f,
+            sx * 0.22f, sy * 0.22f, -45.f, palette.accentColor, palette.detailColor, 6);
+    } else if (tech) {
+        appendObject(out, 3, pos.x - unitX * 1.55f, pos.y,
+            sx * 0.30f, sy * 0.16f, 0.f, palette.accentColor, palette.mainColor, 6);
+        appendObject(out, 4, pos.x + unitX * 1.55f, pos.y,
+            sx * 0.30f, sy * 0.16f, 0.f, palette.detailColor, palette.accentColor, 6);
+    } else {
+        appendObject(out, 9, pos.x, pos.y + unitY * 1.45f,
+            sx * 0.16f, sy * 0.24f, 0.f, palette.accentColor, palette.detailColor, 6);
+        appendObject(out, 10, pos.x, pos.y - unitY * 1.45f,
+            sx * 0.16f, sy * 0.24f, 0.f, palette.mainColor, palette.accentColor, 6);
     }
 }
 }
