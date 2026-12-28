@@ -115,7 +115,7 @@ jobs:
                       raise SystemExit(f"Missing required setting: {setting}")
               if "glow12.custom-objects-api" in metadata.get("dependencies", {}):
                   raise SystemExit("Custom Objects API must be embedded, not an external dependency")
-              textures = [n for n in names if re.fullmatch(r"(?:.*/)?block-[^/]+\\.png", n)]
+              textures = [n for n in names if re.fullmatch(r"(?:.*/)?block-[^/]+\.png", n)]
               print(f"Found {len(textures)} packaged custom block textures:")
               print("\\n".join(textures))
               if len(textures) != 16:
