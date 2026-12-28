@@ -7,7 +7,8 @@ on:
       - main
       - v0.6.7-ai-animated-blocks
       - v0.8.0-vanilla-object-themes
-      - v0.8.1-mixed-vanilla-compositions
+      - v0.8.2-mixed-vanilla-compositions
+      - v0.8.2-cohesive-safe-block-designs
 
 permissions:
   contents: read
