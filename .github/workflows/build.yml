@@ -18,29 +18,35 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Fetch Custom Objects API headers
+      - name: Fetch and prepare Custom Objects API source
         shell: bash
         run: |
           set -euo pipefail
-          # Pin the exact API release declared in mod.json/CMake.
-          # Do not use the moving "rewrite" development branch.
           git clone --depth 1 --branch v1.0.0-beta.1 https://github.com/glow13/CustomObjectsAPI.git external/CustomObjectsAPI
           mkdir -p external/CustomObjectsAPI/include/glow12.custom-objects-api
           ln -s .. external/CustomObjectsAPI/include/glow12.custom-objects-api/include
-          test -f external/CustomObjectsAPI/include/glow12.custom-objects-api/include/CustomObjectsAPI.hpp
-          test -f external/CustomObjectsAPI/include/glow12.custom-objects-api/include/object/CustomObjectBase.hpp
-          test -f external/CustomObjectsAPI/objects/CustomGameObject.hpp
-          # The upstream beta headers rely on Geode binding declarations being
-          # included before CustomObjectBase / CustomGameObject are parsed.
-          # Without these includes gd::string/vector and GameObject inheritance
-          # are unresolved on the Geode 6.2 Android64 toolchain.
+          # Include Geode 6.2 / GD 2.2091 declarations before the API templates.
           sed -i '1i #include <Geode/binding/GameObject.hpp>' external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
           sed -i '1i #include <Geode/Geode.hpp>' external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
-          # GD 2.2091 changed GameObject save/setup containers from gd:: aliases
-          # to the standard library types. Port the API's override signatures.
+          # GD 2.2091 uses std::string/std::vector in GameObject virtuals.
           sed -i 's/gd::string/std::string/g; s/gd::vector/std::vector/g' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
           sed -i '1i #include <vector>' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
           sed -i '1i #include <string>' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
+          # Reuse the already configured Geode SDK target when building as a subproject.
+          sed -i 's|add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)|if (NOT TARGET geode-sdk)\n    add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)\nendif()|' external/CustomObjectsAPI/CMakeLists.txt
+          sed -i 's|${CMAKE_SOURCE_DIR}/include|${CMAKE_CURRENT_SOURCE_DIR}/include|' external/CustomObjectsAPI/CMakeLists.txt
+          # Build the API package for the same target as this mod.
+          python3 - <<'PY'
+          import json
+          p = "external/CustomObjectsAPI/mod.json"
+          d = json.load(open(p))
+          d["geode"] = "6.2.0"
+          d["gd"] = {"win":"2.2091","android":"2.2091","mac":"2.2091","ios":"2.2091"}
+          d["version"] = "v1.0.0"
+          json.dump(d, open(p, "w"), indent=2)
+          PY
+          test -f external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
+          test -f external/CustomObjectsAPI/src/CustomObjectsAPI.cpp
 
       - name: Convert custom SVG block designs into game textures
         shell: bash
@@ -67,19 +73,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PACKAGE=$(find "${{ steps.build.outputs.build-output }}" -type f -name '*.geode' -print -quit)
-          test -n "$PACKAGE"
-          unzip -tq "$PACKAGE"
-          unzip -Z1 "$PACKAGE" | grep -Fxq 'mod.json'
-          unzip -Z1 "$PACKAGE" | grep -Fxq 'ai.decorator.android64.so'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.6.6-v2"'
-          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.6.6v2-ANDROID64.geode"
+          MAIN_PACKAGE=$(find . -type f -name 'ai.decorator.geode' -print -quit)
+          API_PACKAGE=$(find . -type f -name 'glow12.custom-objects-api.geode' -print -quit)
+          test -n "$MAIN_PACKAGE"
+          test -n "$API_PACKAGE"
+          unzip -tq "$MAIN_PACKAGE"
+          unzip -tq "$API_PACKAGE"
+          unzip -Z1 "$MAIN_PACKAGE" | grep -Fxq 'mod.json'
+          unzip -Z1 "$MAIN_PACKAGE" | grep -Fxq 'ai.decorator.android64.so'
+          unzip -p "$MAIN_PACKAGE" mod.json | grep -Fq '"version": "0.6.6-v2"'
+          unzip -Z1 "$API_PACKAGE" | grep -Fxq 'glow12.custom-objects-api.android64.so'
+          unzip -p "$API_PACKAGE" mod.json | grep -Fq '"version": "v1.0.0"'
+          cp "$MAIN_PACKAGE" "AI-AUTO-DECORATOR-0.6.6v2-ANDROID64.geode"
+          cp "$API_PACKAGE" "CUSTOM-OBJECTS-API-1.0.0-ANDROID64.geode"
           test -s "AI-AUTO-DECORATOR-0.6.6v2-ANDROID64.geode"
+          test -s "CUSTOM-OBJECTS-API-1.0.0-ANDROID64.geode"
 
       - name: Upload installable Geode package
         uses: actions/upload-artifact@v4
         with:
           name: AI-AUTO-DECORATOR-0.6.6v2-ANDROID64-GEODE
-          path: AI-AUTO-DECORATOR-0.6.6v2-ANDROID64.geode
+          path: |
+            AI-AUTO-DECORATOR-0.6.6v2-ANDROID64.geode
+            CUSTOM-OBJECTS-API-1.0.0-ANDROID64.geode
           if-no-files-found: error
           retention-days: 30
