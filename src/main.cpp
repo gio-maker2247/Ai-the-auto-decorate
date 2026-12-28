@@ -35,14 +35,20 @@ static void number(std::ostringstream& out, float value) {
 }
 static void appendObject(std::ostringstream& out, int id, float x, float y,
     float sx, float sy, float rotation, float mainHue, float detailHue, int z) {
-    // White base channel with per-object HSV embedded in the level object string.
+    // Keep the vanilla white base channel and apply valid per-object HSV offsets.
+    auto writeHSV = [&](float hue) {
+        int h = static_cast<int>(hue + 0.5f);
+        h %= 360;
+        if (h < 0) h += 360;
+        out << h << "a100a100a1a1";
+    };
     out << "1," << id << ",2,"; number(out,x); out << ",3,"; number(out,y);
     out << ",6,"; number(out,rotation);
     out << ",21,1011,22,1011,24,1,25," << z << ",128,";
     number(out,sx); out << ",129,"; number(out,sy);
-    out << ",41,1,42,1,43,"; number(out,mainHue);
-    out << "a100a100a1a1,44,"; number(out,detailHue);
-    out << "a100a100a1a1;";
+    out << ",41,1,42,1,43,"; writeHSV(mainHue);
+    out << ",44,"; writeHSV(detailHue);
+    out << ";";
 }
 static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
     const Palette& palette, const std::string& rawStyle, const std::string& rawFeature, bool lowDetail, int variation) {
@@ -159,6 +165,39 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
                 piece(mechInner,-.39f,0,.12f,90,detail,accent,7);
                 piece(mechInner,.39f,0,.12f,90,detail,accent,7);
             }
+        }
+    }
+
+    // FEATURE is a second design layer applied to EVERY theme, so Anime + Tech,
+    // Fantasy + Glow, Cyberpunk + Crystal, etc. all get distinct combinations.
+    // These are still only original vanilla decorative panel/corner objects.
+    if (!minimal && !lowDetail) {
+        if (feature.find("glow") != std::string::npos) {
+            piece(bevelOuter,-.38f,-.38f,.16f,45,accent,detail,7);
+            piece(bevelOuter,.38f,-.38f,.16f,45,accent,detail,7);
+            piece(bevelOuter,-.38f,.38f,.16f,45,accent,detail,7);
+            piece(bevelOuter,.38f,.38f,.16f,45,accent,detail,7);
+            piece(mechTop,0,0,.13f,0,accent,main,8);
+        } else if (tech) {
+            piece(mechTop,-.39f,0,.13f,90,detail,accent,7);
+            piece(mechTop,.39f,0,.13f,90,detail,accent,7);
+            piece(mechTop,0,-.39f,.13f,0,detail,accent,7);
+            piece(mechTop,0,.39f,.13f,0,detail,accent,7);
+            piece(mechCorner,-.39f,-.39f,.12f,0,accent,main,8);
+            piece(mechCorner,.39f,.39f,.12f,180,accent,main,8);
+        } else if (ornate) {
+            piece(bevelOuter,-.39f,-.39f,.19f,45,detail,accent,7);
+            piece(bevelOuter,.39f,-.39f,.19f,45,detail,accent,7);
+            piece(bevelOuter,-.39f,.39f,.19f,45,detail,accent,7);
+            piece(bevelOuter,.39f,.39f,.19f,45,detail,accent,7);
+            piece(mechCorner,0,-.42f,.14f,0,accent,detail,8);
+            piece(mechCorner,0,.42f,.14f,180,accent,detail,8);
+        } else if (crystal) {
+            piece(bevelInner,0,-.40f,.20f,45,detail,accent,7);
+            piece(bevelInner,.40f,0,.20f,135,detail,accent,7);
+            piece(bevelInner,0,.40f,.20f,225,detail,accent,7);
+            piece(bevelInner,-.40f,0,.20f,315,detail,accent,7);
+            piece(inner,0,0,.14f,45,accent,main,8);
         }
     }
     (void)count;
