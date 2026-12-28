@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - v0.6.6v2-custom-sprite-blocks
 
 permissions:
   contents: read
@@ -47,7 +48,7 @@ jobs:
           unzip -tq "$PACKAGE"
           unzip -Z1 "$PACKAGE" | grep -Fxq 'mod.json'
           unzip -Z1 "$PACKAGE" | grep -Fxq 'ai.decorator.android64.so'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.6.6v2"'
+          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.6.6-v2"'
           cp "$PACKAGE" "AI-AUTO-DECORATOR-0.6.6v2-ANDROID64.geode"
           test -s "AI-AUTO-DECORATOR-0.6.6v2-ANDROID64.geode"
 
