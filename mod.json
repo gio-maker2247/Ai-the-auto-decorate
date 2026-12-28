@@ -55,7 +55,7 @@
   },
   "dependencies": {
     "glow12.custom-objects-api": {
-      "version": ">=v1.0.0-beta.1",
+      "version": ">=v1.0.0",
       "required": true
     }
   },
