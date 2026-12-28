@@ -30,6 +30,11 @@ jobs:
           test -f external/CustomObjectsAPI/include/glow12.custom-objects-api/include/CustomObjectsAPI.hpp
           test -f external/CustomObjectsAPI/include/glow12.custom-objects-api/include/object/CustomObjectBase.hpp
           test -f external/CustomObjectsAPI/objects/CustomGameObject.hpp
+          # The upstream beta headers rely on Geode binding declarations being
+          # included before CustomObjectBase / CustomGameObject are parsed.
+          # Without these includes gd::string/vector and GameObject inheritance
+          # are unresolved on the Geode 6.2 Android64 toolchain.
+          sed -i '1i #include <Geode/Geode.hpp>\\n#include <Geode/binding/GameObject.hpp>' external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
 
       - name: Convert custom SVG block designs into game textures
         shell: bash
