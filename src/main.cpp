@@ -37,8 +37,8 @@ static void appendObject(std::ostringstream& out, int id, float x, float y,
     float sx, float sy, float rotation, float mainHue, float detailHue, int z) {
     // White base channel with per-object HSV embedded in the level object string.
     out << "1," << id << ",2,"; number(out,x); out << ",3,"; number(out,y);
-    out << ",6,"; number(out,rotation)
-        << ",21,1011,22,1011,24,1,25," << z << ",128,";
+    out << ",6,"; number(out,rotation);
+    out << ",21,1011,22,1011,24,1,25," << z << ",128,";
     number(out,sx); out << ",129,"; number(out,sy);
     out << ",41,1,42,1,43,"; number(out,mainHue);
     out << "a100a100a1a1,44,"; number(out,detailHue);
