@@ -90,15 +90,37 @@ jobs:
           set -euo pipefail
           PACKAGE=$(find . -type f -name 'ai.decorator.geode' -print -quit)
           test -n "$PACKAGE"
-          unzip -tq "$PACKAGE"
-          unzip -Z1 "$PACKAGE" | grep -Fxq 'mod.json'
-          unzip -Z1 "$PACKAGE" | grep -Fxq 'ai.decorator.android64.so'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.7.5"'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"early-load": true'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"force-generation"'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"disable-aa"'
-          ! unzip -p "$PACKAGE" mod.json | grep -Fq 'glow12.custom-objects-api'
-          test "$(unzip -Z1 "$PACKAGE" | grep -Ec '^resources/block-[^/]+\.png$')" -eq 16
+          python3 - "$PACKAGE" <<'PY'
+          import json, re, sys, zipfile
+          package = sys.argv[1]
+          with zipfile.ZipFile(package) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt archive member: {bad}")
+              names = z.namelist()
+              print("Package entries:")
+              print("\\n".join(names))
+              required = {"mod.json", "ai.decorator.android64.so"}
+              missing = required.difference(names)
+              if missing:
+                  raise SystemExit(f"Missing required package entries: {sorted(missing)}")
+              metadata = json.loads(z.read("mod.json"))
+              if metadata.get("version") != "0.7.5":
+                  raise SystemExit(f"Unexpected mod version: {metadata.get('version')!r}")
+              if metadata.get("early-load") is not True:
+                  raise SystemExit("early-load is not enabled")
+              settings = metadata.get("settings", {})
+              for setting in ("force-generation", "disable-aa"):
+                  if setting not in settings:
+                      raise SystemExit(f"Missing required setting: {setting}")
+              if "glow12.custom-objects-api" in metadata.get("dependencies", {}):
+                  raise SystemExit("Custom Objects API must be embedded, not an external dependency")
+              textures = [n for n in names if re.fullmatch(r"(?:.*/)?block-[^/]+\\.png", n)]
+              print(f"Found {len(textures)} packaged custom block textures:")
+              print("\\n".join(textures))
+              if len(textures) != 16:
+                  raise SystemExit(f"Expected 16 custom block textures, found {len(textures)}")
+          PY
           cp "$PACKAGE" "AI-AUTO-DECORATOR-0.7.5-ANDROID64.geode"
           test -s "AI-AUTO-DECORATOR-0.7.5-ANDROID64.geode"
 
