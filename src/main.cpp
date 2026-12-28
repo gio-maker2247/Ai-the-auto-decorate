@@ -304,7 +304,6 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
         }
     }
 
-    }
 
     (void)count;
     
