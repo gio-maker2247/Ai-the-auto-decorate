@@ -6,9 +6,9 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "developer": "gio-maker2247",
-  "description": "0.8.6: full-face, style-specific block mosaics with an Interior Block Decoration ON/OFF setting. Uses vanilla decorative pieces; original gameplay blocks and collisions remain untouched.",
+  "description": "0.8.7: layered, style-specific authored-looking block compositions with an Interior Block Decoration ON/OFF setting. Uses vanilla decorative pieces; original gameplay blocks and collisions remain untouched.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
@@ -54,7 +54,7 @@
     },
     "interior-block-decoration": {
       "name": "Interior Block Decoration",
-      "description": "Decorate the entire inner face of generated blocks. Turn OFF to keep perimeter decoration only.",
+      "description": "Build a layered theme composition across the inner face. Turn OFF to keep perimeter decoration only.",
       "type": "bool",
       "default": true
     }
