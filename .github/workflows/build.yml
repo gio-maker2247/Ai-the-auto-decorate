@@ -8,11 +8,11 @@ on:
       - v0.6.7-ai-animated-blocks
       - v0.8.0-vanilla-object-themes
       - v0.8.1-mixed-vanilla-compositions
-      - v0.8.6-cohesive-safe-block-designs
+      - v0.8.7-cohesive-safe-block-designs
       - v0.8.6-distinct-style-blocks
       - v0.8.6-feature-wide-style-recipes
       - v0.8.6-interior-surface-decoration
-      - v0.8.6-full-interior-block-decoration
+      - v0.8.7-authored-block-compositions
 
 permissions:
   contents: read
