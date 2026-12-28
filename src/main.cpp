@@ -200,6 +200,66 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
             piece(inner,0,0,.14f,45,accent,main,8);
         }
     }
+    // Interior surface treatment: small vanilla panel pieces sit INSIDE the
+    // block face, so the center is decorated too (not only the perimeter).
+    // Low Detail keeps a compact center motif; all modes preserve gameplay.
+    if (style.find("anime") != std::string::npos) {
+        piece(inner,0,0,.15f,0,accent,detail,9);
+        if (!lowDetail) {
+            piece(mechCorner,-.17f,-.15f,.105f,45,main,accent,9);
+            piece(mechCorner,.17f,-.15f,.105f,135,main,accent,9);
+            piece(mechCorner,-.17f,.15f,.105f,-45,main,accent,9);
+            piece(mechCorner,.17f,.15f,.105f,-135,main,accent,9);
+        }
+    } else if (style.find("fantasy") != std::string::npos) {
+        piece(bevelInner,0,0,.18f,45,accent,main,9);
+        if (!lowDetail) {
+            piece(inner,-.17f,0,.105f,45,detail,accent,9);
+            piece(inner,.17f,0,.105f,45,detail,accent,9);
+            piece(inner,0,-.17f,.105f,45,detail,accent,9);
+            piece(inner,0,.17f,.105f,45,detail,accent,9);
+        }
+    } else if (style.find("cyberpunk") != std::string::npos) {
+        piece(mechTop,0,0,.19f,0,accent,main,9);
+        if (!lowDetail) {
+            for (int x : {-1,1}) {
+                piece(mechInner,x*.17f,0,.105f,90,detail,accent,9);
+                piece(mechCorner,x*.17f,.15f,.085f,0,accent,main,10);
+            }
+        }
+    } else if (style.find("minecraft") != std::string::npos) {
+        const int pixels[3][3]={{mech,mechTop,mech},{mechTop,mechInner,mechTop},{mech,mechTop,mech}};
+        for (int x=-1;x<=1;++x) for (int y=-1;y<=1;++y) {
+            if (lowDetail && (x!=0 || y!=0)) continue;
+            piece(pixels[y+1][x+1],x*.17f,y*.17f,.095f,0,
+                ((x+y)&1)?detail:main,(x==0&&y==0)?accent:detail,9);
+        }
+    } else if (style.find("fire") != std::string::npos) {
+        piece(mechTop,0,0,.17f,0,accent,main,9);
+        if (!lowDetail) {
+            piece(bevelInner,-.15f,-.10f,.105f,-25,main,detail,9);
+            piece(bevelInner,.15f,-.10f,.105f,25,main,detail,9);
+            piece(bevelOuter,0,.17f,.10f,45,detail,accent,10);
+        }
+    } else if (style.find("ice") != std::string::npos) {
+        piece(inner,0,0,.16f,45,accent,main,9);
+        if (!lowDetail) {
+            piece(bevelInner,0,-.17f,.10f,45,detail,accent,9);
+            piece(bevelInner,.17f,0,.10f,45,detail,accent,9);
+            piece(bevelInner,0,.17f,.10f,45,detail,accent,9);
+            piece(bevelInner,-.17f,0,.10f,45,detail,accent,9);
+        }
+    } else {
+        // Neon surface: a compact five-node circuit inside the inner frame.
+        piece(mechTop,0,0,.16f,0,accent,main,9);
+        if (!lowDetail) {
+            piece(mechCorner,-.17f,0,.09f,45,detail,accent,9);
+            piece(mechCorner,.17f,0,.09f,45,detail,accent,9);
+            piece(mechCorner,0,-.17f,.09f,45,detail,accent,9);
+            piece(mechCorner,0,.17f,.09f,45,detail,accent,9);
+        }
+    }
+
     (void)count;
     
 }

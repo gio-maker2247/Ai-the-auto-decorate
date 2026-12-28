@@ -6,23 +6,37 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "developer": "gio-maker2247",
-  "description": "0.8.4: each visual style has a distinct vanilla-object block layout; every feature preset adds its own recipe across all styles, with per-object HSV theme colors. No hazards, spikes, portals, or gameplay changes.",
+  "description": "0.8.5: distinct vanilla-object layouts per style, feature-wide recipes, and style-specific decoration across the block interior. No hazards, spikes, portals, or gameplay changes.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
       "description": "Choose the overall visual theme.",
       "type": "string",
       "default": "AI Neon",
-      "options": ["AI Neon", "Cyberpunk", "Anime", "Fantasy", "Minecraft", "Fire", "Ice"]
+      "options": [
+        "AI Neon",
+        "Cyberpunk",
+        "Anime",
+        "Fantasy",
+        "Minecraft",
+        "Fire",
+        "Ice"
+      ]
     },
     "feature-preset": {
       "name": "FEATURE",
       "description": "Choose the generated block composition.",
       "type": "string",
       "default": "Glow",
-      "options": ["Glow", "Tech", "Ornate", "Crystal", "Minimal"]
+      "options": [
+        "Glow",
+        "Tech",
+        "Ornate",
+        "Crystal",
+        "Minimal"
+      ]
     },
     "low-detail": {
       "name": "Low Detail Mode",
