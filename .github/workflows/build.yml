@@ -18,6 +18,13 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
+      - name: Fetch Custom Objects API headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch rewrite https://github.com/glow13/CustomObjectsAPI.git external/CustomObjectsAPI
+          test -f external/CustomObjectsAPI/include/glow12.custom-objects-api/include/CustomObjectsAPI.hpp
+
       - name: Convert custom SVG block designs into game textures
         shell: bash
         run: |
