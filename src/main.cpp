@@ -23,7 +23,7 @@ static void registerCustomBlocks() {
     const auto modID = Mod::get()->getID();
     for (size_t i = 0; i < SPRITE_NAMES.size(); ++i) {
         const auto name = std::string(SPRITE_NAMES[i]);
-        auto config = CustomObjectsAPI::registerCustomObject(
+        auto&& config = CustomObjectsAPI::registerCustomObject(
             fmt::format("{}/custom-block-{}", modID, name)
         );
         config.setMainSprite(fmt::format("{}/block-{}.png", modID, name), 30, 30)
