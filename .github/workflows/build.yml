@@ -1,4 +1,4 @@
-name: Build AI AUTO DECORATOR Android64
+name: Build AI AUTO DECORATOR Android64 # rebuild after 0.8.6 source brace fix
 
 on:
   workflow_dispatch:
