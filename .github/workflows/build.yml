@@ -29,14 +29,25 @@ jobs:
           sed -i 's/gd::string/std::string/g; s/gd::vector/std::vector/g' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
           sed -i '1i #include <vector>' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
           sed -i '1i #include <string>' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
-          # Reuse the root Geode SDK target and resolve API paths relative to its directory.
-          sed -i 's|add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)|if (NOT TARGET geode-sdk)\\n    add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)\\nendif()|' external/CustomObjectsAPI/CMakeLists.txt
-          sed -i 's|${CMAKE_SOURCE_DIR}/include|${CMAKE_CURRENT_SOURCE_DIR}/include|' external/CustomObjectsAPI/CMakeLists.txt
-          # Compile every API .cpp into an object library, not a second Geode mod.
-          sed -i 's/add_library(${PROJECT_NAME} SHARED ${SOURCES})/add_library(${PROJECT_NAME} OBJECT ${SOURCES})/' external/CustomObjectsAPI/CMakeLists.txt
-          sed -i '/if (PROJECT_IS_TOP_LEVEL)/,/endif()/d' external/CustomObjectsAPI/CMakeLists.txt
-          sed -i '/setup_geode_mod(${PROJECT_NAME})/d' external/CustomObjectsAPI/CMakeLists.txt
-          sed -i '/add_subdirectory($ENV{GEODE_SDK}/d' external/CustomObjectsAPI/CMakeLists.txt
+          # Rewrite upstream CMake deterministically: API compiles as an object
+          # library and must not create another Geode package or SDK instance.
+          python3 - <<'PY'
+          import re
+          p = "external/CustomObjectsAPI/CMakeLists.txt"
+          s = open(p).read()
+          s = s.replace(
+              "add_library(${PROJECT_NAME} SHARED ${SOURCES})",
+              "add_library(${PROJECT_NAME} OBJECT ${SOURCES})"
+          )
+          s = s.replace(
+              "add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)",
+              "# Geode SDK already added by the parent project."
+          )
+          s = re.sub(r"if \\(PROJECT_IS_TOP_LEVEL\\).*?endif\\(\\)\\s*", "", s, flags=re.S)
+          s = s.replace("setup_geode_mod(${PROJECT_NAME})", "")
+          s = s.replace("${CMAKE_SOURCE_DIR}/include", "${CMAKE_CURRENT_SOURCE_DIR}/include")
+          open(p, "w").write(s)
+          PY
           # The editor-tab integration is optional; AUTO DECORATE creates objects directly.
           rm -f external/CustomObjectsAPI/src/hooks/EditorUI.cpp
           # Keep only required custom-object registration and rendering systems.
