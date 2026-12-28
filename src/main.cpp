@@ -46,7 +46,8 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
     const float sy = std::max(0.1f, source->m_scaleY);
     const float rotation = source->getRotation();
 
-    // Outer silhouette and inset frame form the block's decorated body.
+    // Layered procedural treatment. Generated pieces remain separate no-touch objects;
+    // source blocks and gameplay collision are not modified.
     appendObject(out, 467, pos.x, pos.y, sx, sy, rotation,
         palette.mainColor, palette.detailColor, 2);
 
@@ -76,11 +77,11 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
             palette.detailColor, 4);
         if (!lowDetail) {
             const float side = variation % 2 == 0 ? 1.f : -1.f;
-            appendObject(out, 86, pos.x + side * 8.f * sx, pos.y + 8.f * sy,
-                sx * 0.18f, sy * 0.18f, 0.f, palette.accentColor,
+            appendObject(out, 1020, pos.x + side * 8.f * sx, pos.y + 8.f * sy,
+                sx * 0.16f, sy * 0.16f, 45.f, palette.accentColor,
                 palette.mainColor, 5);
-            appendObject(out, 86, pos.x - side * 8.f * sx, pos.y - 8.f * sy,
-                sx * 0.18f, sy * 0.18f, 0.f, palette.accentColor,
+            appendObject(out, 1020, pos.x - side * 8.f * sx, pos.y - 8.f * sy,
+                sx * 0.16f, sy * 0.16f, -45.f, palette.accentColor,
                 palette.mainColor, 5);
         }
         return;
@@ -91,8 +92,8 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
             rotation, palette.detailColor, palette.accentColor, 4);
         if (!lowDetail) {
             const float side = variation % 2 == 0 ? 1.f : -1.f;
-            appendObject(out, 86, pos.x + side * 10.f * sx, pos.y + 10.f * sy,
-                sx * 0.20f, sy * 0.20f, 0.f, palette.accentColor,
+            appendObject(out, 1020, pos.x + side * 10.f * sx, pos.y + 10.f * sy,
+                sx * 0.18f, sy * 0.18f, 45.f, palette.accentColor,
                 palette.detailColor, 5);
         }
         return;
