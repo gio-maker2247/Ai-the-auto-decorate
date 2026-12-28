@@ -32,7 +32,6 @@ jobs:
           # Rewrite upstream CMake deterministically: API compiles as an object
           # library and must not create another Geode package or SDK instance.
           python3 - <<'PY'
-          import re
           p = "external/CustomObjectsAPI/CMakeLists.txt"
           s = open(p).read()
           s = s.replace(
@@ -43,7 +42,12 @@ jobs:
               "add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)",
               "# Geode SDK already added by the parent project."
           )
-          s = re.sub(r"if \\(PROJECT_IS_TOP_LEVEL\\).*?endif\\(\\)\\s*", "", s, flags=re.S)
+          start = s.find("if (PROJECT_IS_TOP_LEVEL)")
+          if start >= 0:
+              end = s.find("endif()", start)
+              if end < 0:
+                  raise RuntimeError("Unclosed PROJECT_IS_TOP_LEVEL block in upstream API CMake")
+              s = s[:start] + s[end + len("endif()"):]
           s = s.replace("setup_geode_mod(${PROJECT_NAME})", "")
           s = s.replace("${CMAKE_SOURCE_DIR}/include", "${CMAKE_CURRENT_SOURCE_DIR}/include")
           open(p, "w").write(s)
