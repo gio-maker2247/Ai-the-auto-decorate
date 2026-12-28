@@ -28,7 +28,7 @@ if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/CustomObjectsAPI/CMakeLists.txt
         "${CMAKE_CURRENT_SOURCE_DIR}/external/CustomObjectsAPI"
         "${CMAKE_CURRENT_BINARY_DIR}/custom-objects-api"
     )
-    target_link_libraries(${PROJECT_NAME} PRIVATE CustomObjectsAPI)
+    target_link_libraries(${PROJECT_NAME} CustomObjectsAPI)
 else()
     message(FATAL_ERROR "Custom Objects API source is required for custom sprite blocks")
 endif()
