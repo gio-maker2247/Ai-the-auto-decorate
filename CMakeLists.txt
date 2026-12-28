@@ -18,4 +18,13 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
-setup_geode_mod(${PROJECT_NAME})
+# The API is fetched by the CI workflow; expose its public headers to this build.
+if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/CustomObjectsAPI/include")
+    target_include_directories(${PROJECT_NAME} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/external/CustomObjectsAPI/include"
+    )
+endif()
+
+setup_geode_mod(${PROJECT_NAME}
+    EXTERNALS glow12.custom-objects-api:>=1.0.0-beta.1
+)
