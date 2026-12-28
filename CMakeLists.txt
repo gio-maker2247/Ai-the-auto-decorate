@@ -31,5 +31,6 @@ add_subdirectory(
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE CustomObjectsAPI)
+target_compile_definitions(CustomObjectsAPI PRIVATE CUSTOM_OBJECTS_EXPORTING)
 
 setup_geode_mod(${PROJECT_NAME})
