@@ -8,7 +8,7 @@
   "name": "AI AUTO DECORATOR",
   "version": "0.7.3",
   "developer": "gio-maker2247",
-  "description": "0.7.3 diagnostic build: Custom Objects API embedded; custom sprite textures and custom-object registration disabled to isolate API startup.",
+  "description": "0.7.3 diagnostic build: embedded Custom Objects API only; no custom sprite textures or object registration.",
   "early-load": true,
   "settings": {
     "force-generation": {
