@@ -11,7 +11,7 @@
 using namespace geode::prelude;
 
 namespace ai_decorator {
-struct Palette { int mainColor; int detailColor; int accentColor; };
+struct Palette { float mainHue; float detailHue; float accentHue; };
 
 static std::string lower(std::string value) {
     std::transform(value.begin(), value.end(), value.begin(),
@@ -20,25 +20,29 @@ static std::string lower(std::string value) {
 }
 static Palette paletteFor(const std::string& rawStyle) {
     const auto style = lower(rawStyle);
-    if (style.find("ice") != std::string::npos) return {2, 3, 4};
-    if (style.find("void") != std::string::npos) return {4, 1, 3};
-    if (style.find("fantasy") != std::string::npos) return {3, 4, 2};
-    if (style.find("anime") != std::string::npos) return {2, 3, 1};
-    if (style.find("minecraft") != std::string::npos) return {3, 4, 1};
-    if (style.find("fire") != std::string::npos) return {1, 2, 3};
-    if (style.find("cyberpunk") != std::string::npos) return {3, 1, 4};
-    if (style.find("neon") != std::string::npos) return {1, 3, 2};
-    return {1, 2, 3};
+    if (style.find("ice") != std::string::npos) return {190.f, 210.f, 165.f};
+    if (style.find("void") != std::string::npos) return {265.f, 285.f, 225.f};
+    if (style.find("fantasy") != std::string::npos) return {285.f, 45.f, 165.f};
+    if (style.find("anime") != std::string::npos) return {325.f, 195.f, 45.f};
+    if (style.find("minecraft") != std::string::npos) return {105.f, 35.f, 165.f};
+    if (style.find("fire") != std::string::npos) return {12.f, 35.f, 52.f};
+    if (style.find("cyberpunk") != std::string::npos) return {285.f, 185.f, 325.f};
+    if (style.find("neon") != std::string::npos) return {185.f, 285.f, 45.f};
+    return {205.f, 255.f, 45.f};
 }
 static void number(std::ostringstream& out, float value) {
     out << std::fixed << std::setprecision(2) << value;
 }
 static void appendObject(std::ostringstream& out, int id, float x, float y,
-    float sx, float sy, float rotation, int color, int detail, int z) {
+    float sx, float sy, float rotation, float mainHue, float detailHue, int z) {
+    // White base channel with per-object HSV embedded in the level object string.
     out << "1," << id << ",2,"; number(out,x); out << ",3,"; number(out,y);
-    out << ",6,"; number(out,rotation); out << ",21," << color << ",22," << detail
-        << ",24,1,25," << z << ",128,"; number(out,sx); out << ",129,";
-    number(out,sy); out << ";";
+    out << ",6,"; number(out,rotation)
+        << ",21,1011,22,1011,24,1,25," << z << ",128,";
+    number(out,sx); out << ",129,"; number(out,sy);
+    out << ",41,1,42,1,43,"; number(out,mainHue);
+    out << "a100a100a1a1,44,"; number(out,detailHue);
+    out << "a100a100a1a1;";
 }
 static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
     const Palette& palette, const std::string& rawFeature, bool lowDetail, int variation) {
@@ -48,77 +52,59 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
     const float sy = std::max(0.1f, source->m_scaleY);
     const float rotation = source->getRotation();
 
-    // Compose each treatment from multiple ORIGINAL Geometry Dash block objects.
-    // IDs 1-10 are built-in vanilla block pieces; no custom sprites or object IDs
-    // are registered. All generated pieces are flagged decoration/no-touch later.
-    const int phase = variation % 4;
-    const int edgeA = phase % 2 == 0 ? 1 : 2;
-    const int edgeB = phase % 2 == 0 ? 3 : 4;
-    const int cornerA = phase % 2 == 0 ? 5 : 6;
-    const int cornerB = phase % 2 == 0 ? 7 : 8;
-    const float unitX = 8.0f * sx;
-    const float unitY = 8.0f * sy;
+    // Whitelist contains only decorative block panels/corners: never hazards or portals.
+    constexpr int basePanel = 76;       // Mechanical Square
+    constexpr int bevelPanel = 70;      // Beveled Top Square
+    constexpr int innerPanel = 73;      // Beveled Inner Square
+    constexpr int topPanel = 77;        // Mechanical Top Square
+    constexpr int innerMechanical = 80; // Mechanical Inner Square
+    constexpr int cornerOuter = 71;     // Beveled Outer Corner
+    constexpr int cornerInner = 72;     // Beveled Inner Corner
+    constexpr int mechanicalOuter = 78; // Mechanical Outer Corner
+
     const bool minimal = feature.find("minimal") != std::string::npos;
     const bool ornate = feature.find("ornate") != std::string::npos;
     const bool crystal = feature.find("crystal") != std::string::npos;
     const bool tech = feature.find("tech") != std::string::npos;
+    const int phase = variation % 4;
+    const float baseHue = palette.mainHue + phase * 3.f;
+    const float detailHue = palette.detailHue;
+    const float accentHue = palette.accentHue;
+    const float tileX = 15.f * sx;
+    const float tileY = 15.f * sy;
 
-    // Four offset frame pieces, alternating object IDs and colors per source block.
-    appendObject(out, edgeA, pos.x - unitX, pos.y, sx * 0.48f, sy * 0.20f,
-        rotation, palette.mainColor, palette.detailColor, 3);
-    appendObject(out, edgeB, pos.x + unitX, pos.y, sx * 0.48f, sy * 0.20f,
-        rotation, palette.detailColor, palette.accentColor, 3);
-    appendObject(out, edgeB, pos.x, pos.y - unitY, sx * 0.20f, sy * 0.48f,
-        rotation + 90.f, palette.mainColor, palette.accentColor, 3);
-    appendObject(out, edgeA, pos.x, pos.y + unitY, sx * 0.20f, sy * 0.48f,
-        rotation + 90.f, palette.detailColor, palette.mainColor, 3);
+    // Concentric centered layers form one intentional decorated tile.
+    appendObject(out, basePanel, pos.x, pos.y, sx * 0.92f, sy * 0.92f,
+        rotation, baseHue, detailHue, 3);
+    appendObject(out, bevelPanel, pos.x, pos.y, sx * 0.78f, sy * 0.78f,
+        rotation, detailHue, accentHue, 4);
+    appendObject(out, tech ? topPanel : innerPanel, pos.x, pos.y,
+        sx * 0.61f, sy * 0.61f, rotation, accentHue, baseHue, 5);
+    if (!minimal) {
+        appendObject(out, ornate ? cornerOuter : innerMechanical, pos.x, pos.y,
+            sx * 0.39f, sy * 0.39f, rotation, baseHue, accentHue, 6);
+        appendObject(out, crystal ? cornerInner : topPanel, pos.x, pos.y,
+            sx * 0.22f, sy * 0.22f, rotation + (phase % 2 ? 45.f : 0.f),
+            accentHue, detailHue, 7);
+    }
 
-    // Corner caps make a composite silhouette rather than a single repeated square.
-    appendObject(out, cornerA, pos.x - unitX, pos.y - unitY,
-        sx * 0.30f, sy * 0.30f, rotation, palette.accentColor, palette.mainColor, 4);
-    appendObject(out, cornerB, pos.x + unitX, pos.y + unitY,
-        sx * 0.30f, sy * 0.30f, rotation, palette.accentColor, palette.detailColor, 4);
-    appendObject(out, phase % 2 == 0 ? 9 : 10, pos.x + unitX, pos.y - unitY,
-        sx * 0.26f, sy * 0.26f, rotation + 45.f, palette.detailColor, palette.accentColor, 4);
-    appendObject(out, phase % 2 == 0 ? 10 : 9, pos.x - unitX, pos.y + unitY,
-        sx * 0.26f, sy * 0.26f, rotation - 45.f, palette.mainColor, palette.accentColor, 4);
+    if (lowDetail || minimal) return;
 
-    if (minimal) return;
-
-    // A compact center medallion and a second offset detail layer.
-    appendObject(out, phase % 2 == 0 ? 5 : 7, pos.x, pos.y,
-        sx * 0.42f, sy * 0.42f, rotation, palette.detailColor, palette.accentColor, 5);
-    appendObject(out, phase % 2 == 0 ? 6 : 8, pos.x, pos.y,
-        sx * 0.22f, sy * 0.22f, rotation + (phase * 45.f),
-        palette.accentColor, palette.mainColor, 6);
-
-    if (lowDetail) return;
-
-    // Theme presets change the composition, not merely the palette.
-    if (crystal) {
-        appendObject(out, 9, pos.x, pos.y + unitY * 1.55f, sx * 0.20f, sy * 0.34f,
-            45.f, palette.accentColor, palette.detailColor, 6);
-        appendObject(out, 10, pos.x, pos.y - unitY * 1.55f, sx * 0.20f, sy * 0.34f,
-            -45.f, palette.mainColor, palette.accentColor, 6);
-    } else if (ornate) {
-        appendObject(out, 9, pos.x - unitX * 1.55f, pos.y + unitY * 1.55f,
-            sx * 0.22f, sy * 0.22f, 45.f, palette.accentColor, palette.mainColor, 6);
-        appendObject(out, 10, pos.x + unitX * 1.55f, pos.y - unitY * 1.55f,
-            sx * 0.22f, sy * 0.22f, -45.f, palette.accentColor, palette.detailColor, 6);
-    } else if (tech) {
-        appendObject(out, 3, pos.x - unitX * 1.55f, pos.y,
-            sx * 0.30f, sy * 0.16f, 0.f, palette.accentColor, palette.mainColor, 6);
-        appendObject(out, 4, pos.x + unitX * 1.55f, pos.y,
-            sx * 0.30f, sy * 0.16f, 0.f, palette.detailColor, palette.accentColor, 6);
-    } else {
-        appendObject(out, 9, pos.x, pos.y + unitY * 1.45f,
-            sx * 0.16f, sy * 0.24f, 0.f, palette.accentColor, palette.detailColor, 6);
-        appendObject(out, 10, pos.x, pos.y - unitY * 1.45f,
-            sx * 0.16f, sy * 0.24f, 0.f, palette.mainColor, palette.accentColor, 6);
+    // Four identical corner details, mirrored and kept inside the tile.
+    const int cornerId = tech ? mechanicalOuter : (ornate ? cornerOuter : cornerInner);
+    const float insetX = tileX * 0.43f;
+    const float insetY = tileY * 0.43f;
+    const float cornerScaleX = sx * (crystal ? 0.13f : 0.16f);
+    const float cornerScaleY = sy * (crystal ? 0.13f : 0.16f);
+    for (int ix : {-1, 1}) {
+        for (int iy : {-1, 1}) {
+            appendObject(out, cornerId, pos.x + ix * insetX, pos.y + iy * insetY,
+                cornerScaleX, cornerScaleY, rotation, accentHue, detailHue, 8);
+        }
     }
 }
-}
 
+}
 // Real in-editor settings window. Every choice is saved immediately to Geode settings.
 class AIADSettingsPanel : public CCLayerColor {
     std::vector<std::string> m_styles{"AI Neon","Cyberpunk","Anime","Fantasy","Minecraft","Fire","Ice"};
