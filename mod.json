@@ -6,9 +6,9 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "developer": "gio-maker2247",
-  "description": "0.7.4: Custom sprite blocks enabled with embedded Custom Objects API. Single-package AI AUTO DECORATOR with embedded Custom Objects API and 16 custom sprite decoration objects.",
+  "description": "0.7.5: Fix custom sprite atlas registration with embedded Custom Objects API. Single-package AI AUTO DECORATOR with embedded Custom Objects API and 16 custom sprite decoration objects.",
   "early-load": true,
   "settings": {
     "force-generation": {
