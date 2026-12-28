@@ -36,6 +36,10 @@ jobs:
           # are unresolved on the Geode 6.2 Android64 toolchain.
           sed -i '1i #include <Geode/binding/GameObject.hpp>' external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
           sed -i '1i #include <Geode/Geode.hpp>' external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
+          # GD 2.2091 changed GameObject save/setup containers from gd:: aliases
+          # to the standard library types. Port the API's override signatures.
+          sed -i 's/gd::string/std::string/g; s/gd::vector/std::vector/g' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
+          sed -i '1i #include <vector>\n#include <string>' external/CustomObjectsAPI/include/object/CustomObjectBase.hpp
 
       - name: Convert custom SVG block designs into game textures
         shell: bash
