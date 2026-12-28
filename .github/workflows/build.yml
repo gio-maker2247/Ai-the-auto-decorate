@@ -39,31 +39,13 @@ jobs:
               "add_library(${PROJECT_NAME} OBJECT ${SOURCES})"
           )
           object_target = "add_library(${PROJECT_NAME} OBJECT ${SOURCES})"
-          geode_usage = """get_target_property(GEODE_INCLUDE_DIRS geode-sdk INTERFACE_INCLUDE_DIRECTORIES)
-          target_include_directories(${PROJECT_NAME} PRIVATE ${GEODE_INCLUDE_DIRS})
-          get_target_property(GEODE_SYSTEM_INCLUDE_DIRS geode-sdk INTERFACE_SYSTEM_INCLUDE_DIRECTORIES)
-          if (GEODE_SYSTEM_INCLUDE_DIRS)
-              target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE ${GEODE_SYSTEM_INCLUDE_DIRS})
-          endif()
-          get_target_property(GEODE_COMPILE_DEFINITIONS geode-sdk INTERFACE_COMPILE_DEFINITIONS)
-          if (GEODE_COMPILE_DEFINITIONS)
-              target_compile_definitions(${PROJECT_NAME} PRIVATE ${GEODE_COMPILE_DEFINITIONS})
-          endif()
-          get_target_property(GEODE_COMPILE_OPTIONS geode-sdk INTERFACE_COMPILE_OPTIONS)
-          if (GEODE_COMPILE_OPTIONS)
-              target_compile_options(${PROJECT_NAME} PRIVATE ${GEODE_COMPILE_OPTIONS})
-          endif()"""
-          s = s.replace(object_target, object_target + chr(10) + geode_usage)
-          s = chr(10).join(
-              line for line in s.splitlines()
-              if not line.strip().startswith("add_subdirectory($ENV{GEODE_SDK}")
-          )
-          start = s.find("if (PROJECT_IS_TOP_LEVEL)")
-          if start >= 0:
-              end = s.find("endif()", start)
-              if end < 0:
-                  raise RuntimeError("Unclosed PROJECT_IS_TOP_LEVEL block in upstream API CMake")
-              s = s[:start] + s[end + len("endif()"):]
+          api_geode_usage = """target_link_libraries(${PROJECT_NAME} GeodeBindings)
+          target_compile_definitions(${PROJECT_NAME} PRIVATE
+              GEODE_GD_VERSION=${GEODE_GD_VERSION}
+              GEODE_COMP_GD_VERSION=${GEODE_COMP_GD_VERSION}
+              GEODE_GD_VERSION_STRING="${GEODE_GD_VERSION}"
+          )"""
+          s = s.replace(object_target, object_target + chr(10) + api_geode_usage)
           s = s.replace("setup_geode_mod(${PROJECT_NAME})", "")
           s = s.replace("${CMAKE_SOURCE_DIR}/include", "${CMAKE_CURRENT_SOURCE_DIR}/include")
           if "add_subdirectory($ENV{GEODE_SDK}" in s or "setup_geode_mod(" in s:
