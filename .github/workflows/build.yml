@@ -43,7 +43,35 @@ jobs:
           d["geode"] = "6.2.0"
           d["gd"] = {"win":"2.2091","android":"2.2091","mac":"2.2091","ios":"2.2091"}
           d["version"] = "v1.0.0"
+          # This project only needs ordinary decorative custom objects.
+          # Drop the optional editor-tab and mod-trigger subsystems, which are not
+          # part of the block pipeline and depend on obsolete SDK interfaces.
+          d["dependencies"].pop("alphalaneous.editortab_api", None)
+          d["settings"].pop("editor-tab", None)
+          d["api"]["include"] = [
+              "include/CustomObjectsAPI.hpp",
+              "include/object/CustomObjectBase.hpp",
+              "include/config/CustomSpriteConfig.hpp",
+              "include/config/CustomObjectConfig.hpp",
+              "objects/CustomGameObject.hpp"
+          ]
           json.dump(d, open(p, "w"), indent=2)
+          # Remove the optional editor tab integration from this API build.
+          import os
+          os.remove("external/CustomObjectsAPI/src/hooks/EditorUI.cpp")
+          # The Mod Trigger object is unrelated to our decorative blocks and
+          # uses old GD types. Keep the manager's custom-object registration core.
+          p = "external/CustomObjectsAPI/src/CustomObjectsManager.cpp"
+          s = open(p).read()
+          s = s.replace('#include "object/ModTriggerObject.hpp"\\n', '')
+          a = s.index('    auto trigger = new CustomObjectConfig<ModTriggerObject>')
+          b = s.index('    return registeredMods.emplace_back(registeredMod);', a)
+          s = s[:a] + s[b:]
+          open(p, "w").write(s)
+          # Geode 6.2 no longer provides pathToString for std::string paths.
+          p = "external/CustomObjectsAPI/src/CustomSpritesManager.cpp"
+          s = open(p).read().replace('return utils::string::pathToString(path);', 'return path;')
+          open(p, "w").write(s)
           PY
           test -f external/CustomObjectsAPI/include/CustomObjectsAPI.hpp
           test -f external/CustomObjectsAPI/src/CustomObjectsAPI.cpp
