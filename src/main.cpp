@@ -200,110 +200,121 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
             piece(inner,0,0,.14f,45,accent,main,8);
         }
     }
-    // Full-face treatment: a 5x5 mosaic of small vanilla panel elements fills
-    // the visible face of the block. Each style uses its own tile rhythm and
-    // palette roles, so the result reads as a designed block, not just a rim.
+    // Interior is designed as a layered, authored-looking block face.
+    // Avoid the old 5x5 tile carpet: each theme gets a focal emblem, framing,
+    // structural side pieces and a variation-specific arrangement.
     if (interiorDecoration) {
-        for (int gx = -2; gx <= 2; ++gx) {
-            for (int gy = -2; gy <= 2; ++gy) {
-                if (lowDetail && ((gx + gy) % 2 != 0)) continue;
-                const int ring = std::max(std::abs(gx), std::abs(gy));
-                const bool center = gx == 0 && gy == 0;
-                const bool diagonal = std::abs(gx) == std::abs(gy);
-                int tile = mechTop;
-                float hueA = main, hueB = detail;
-                float angle = 0.f;
-                if (style.find("anime") != std::string::npos) {
-                    tile = center ? inner : (diagonal ? mechCorner : bevelInner);
-                    hueA = center ? accent : ((ring % 2) ? main : detail);
-                    hueB = accent; angle = diagonal ? 45.f : 0.f;
-                } else if (style.find("fantasy") != std::string::npos) {
-                    tile = center ? bevelOuter : (diagonal ? bevelInner : inner);
-                    hueA = center ? accent : detail; hueB = main; angle = 45.f;
-                } else if (style.find("cyberpunk") != std::string::npos) {
-                    tile = center ? mechInner : ((gx == 0 || gy == 0) ? mechTop : mechCorner);
-                    hueA = ((gx + gy) & 1) ? accent : detail; hueB = main;
-                    angle = gx == 0 ? 90.f : 0.f;
-                } else if (style.find("minecraft") != std::string::npos) {
-                    tile = ((gx + gy) & 1) ? mechTop : mech;
-                    hueA = ((gx + gy) & 1) ? detail : main; hueB = center ? accent : detail;
-                } else if (style.find("fire") != std::string::npos) {
-                    tile = (gy > 0 && std::abs(gx) <= 1) ? mechCorner : (center ? mechTop : bevel);
-                    hueA = gy > 0 ? accent : main; hueB = detail;
-                    angle = gx < 0 ? -18.f : (gx > 0 ? 18.f : 0.f);
-                } else if (style.find("ice") != std::string::npos) {
-                    tile = (gx == 0 || gy == 0) ? inner : bevelInner;
-                    hueA = center ? accent : detail; hueB = main; angle = 45.f;
-                } else {
-                    tile = center ? mechInner : ((ring == 2) ? mechCorner : mechTop);
-                    hueA = center ? accent : ((ring % 2) ? detail : main);
-                    hueB = detail; angle = diagonal ? 45.f : 0.f;
-                }
-                const float tileScale = lowDetail ? .18f : .155f;
-                piece(tile, gx * .325f, gy * .325f, tileScale, angle, hueA, hueB,
-                    center ? 11 : 10);
-            }
+        const int variant = ((variation % 4) + 4) % 4;
+        const float side = (variant == 1 || variant == 3) ? -1.f : 1.f;
+        const float turn = static_cast<float>(variant) * 90.f;
+        // Recessed face and inner frame establish depth before the theme motif.
+        piece(inner, 0.f, 0.f, .76f, 0.f, main, detail, 8);
+        piece(bevelInner, 0.f, 0.f, .64f, 0.f, detail, accent, 9);
+        if (!minimal) {
+            piece(mechTop, -.34f, -.34f, .17f, 0.f, accent, detail, 10);
+            piece(mechTop, .34f, -.34f, .17f, 90.f, accent, detail, 10);
+            piece(mechTop, -.34f, .34f, .17f, 270.f, accent, detail, 10);
+            piece(mechTop, .34f, .34f, .17f, 180.f, accent, detail, 10);
         }
-    }
-    // Interior surface treatment: a theme emblem and supporting detail sit
-    // over the face mosaic. This entire layer is controlled by the ON/OFF setting.
-    if (interiorDecoration && style.find("anime") != std::string::npos) {
-        piece(inner,0,0,.15f,0,accent,detail,9);
-        if (!lowDetail) {
-            piece(mechCorner,-.17f,-.15f,.105f,45,main,accent,9);
-            piece(mechCorner,.17f,-.15f,.105f,135,main,accent,9);
-            piece(mechCorner,-.17f,.15f,.105f,-45,main,accent,9);
-            piece(mechCorner,.17f,.15f,.105f,-135,main,accent,9);
-        }
-    } else if (interiorDecoration && style.find("fantasy") != std::string::npos) {
-        piece(bevelInner,0,0,.18f,45,accent,main,9);
-        if (!lowDetail) {
-            piece(inner,-.17f,0,.105f,45,detail,accent,9);
-            piece(inner,.17f,0,.105f,45,detail,accent,9);
-            piece(inner,0,-.17f,.105f,45,detail,accent,9);
-            piece(inner,0,.17f,.105f,45,detail,accent,9);
-        }
-    } else if (interiorDecoration && style.find("cyberpunk") != std::string::npos) {
-        piece(mechTop,0,0,.19f,0,accent,main,9);
-        if (!lowDetail) {
-            for (int x : {-1,1}) {
-                piece(mechInner,x*.17f,0,.105f,90,detail,accent,9);
-                piece(mechCorner,x*.17f,.15f,.085f,0,accent,main,10);
-            }
-        }
-    } else if (interiorDecoration && style.find("minecraft") != std::string::npos) {
-        const int pixels[3][3]={{mech,mechTop,mech},{mechTop,mechInner,mechTop},{mech,mechTop,mech}};
-        for (int x=-1;x<=1;++x) for (int y=-1;y<=1;++y) {
-            if (lowDetail && (x!=0 || y!=0)) continue;
-            piece(pixels[y+1][x+1],x*.17f,y*.17f,.095f,0,
-                ((x+y)&1)?detail:main,(x==0&&y==0)?accent:detail,9);
-        }
-    } else if (interiorDecoration && style.find("fire") != std::string::npos) {
-        piece(mechTop,0,0,.17f,0,accent,main,9);
-        if (!lowDetail) {
-            piece(bevelInner,-.15f,-.10f,.105f,-25,main,detail,9);
-            piece(bevelInner,.15f,-.10f,.105f,25,main,detail,9);
-            piece(bevelOuter,0,.17f,.10f,45,detail,accent,10);
-        }
-    } else if (interiorDecoration && style.find("ice") != std::string::npos) {
-        piece(inner,0,0,.16f,45,accent,main,9);
-        if (!lowDetail) {
-            piece(bevelInner,0,-.17f,.10f,45,detail,accent,9);
-            piece(bevelInner,.17f,0,.10f,45,detail,accent,9);
-            piece(bevelInner,0,.17f,.10f,45,detail,accent,9);
-            piece(bevelInner,-.17f,0,.10f,45,detail,accent,9);
-        }
-    } else if (interiorDecoration) {
-        // Neon surface: a compact five-node circuit inside the inner frame.
-        piece(mechTop,0,0,.16f,0,accent,main,9);
-        if (!lowDetail) {
-            piece(mechCorner,-.17f,0,.09f,45,detail,accent,9);
-            piece(mechCorner,.17f,0,.09f,45,detail,accent,9);
-            piece(mechCorner,0,-.17f,.09f,45,detail,accent,9);
-            piece(mechCorner,0,.17f,.09f,45,detail,accent,9);
-        }
-    }
 
+        if (style.find("anime") != std::string::npos) {
+            // Hero crest: broad shoulders, tapered center and offset highlights.
+            piece(mechInner, 0.f, 0.f, .43f, turn, accent, main, 11);
+            piece(bevelOuter, -.25f * side, -.05f, .25f, -28.f * side + turn, detail, accent, 12);
+            piece(bevelOuter, .25f * side, -.05f, .25f, 28.f * side + turn, detail, accent, 12);
+            piece(mechCorner, 0.f, .25f, .20f, turn, accent, detail, 13);
+            if (!lowDetail) {
+                piece(mechTop, -.30f * side, .23f, .13f, 45.f + turn, main, accent, 13);
+                piece(mechTop, .30f * side, .23f, .13f, -45.f + turn, main, accent, 13);
+                piece(inner, .16f * side, -.25f, .12f, turn, accent, main, 14);
+            }
+        } else if (style.find("fantasy") != std::string::npos) {
+            // Layered gemstone sigil with four separated facets.
+            piece(bevelOuter, 0.f, 0.f, .42f, 45.f + turn, accent, main, 11);
+            piece(inner, 0.f, 0.f, .27f, 45.f + turn, detail, accent, 12);
+            piece(mechCorner, 0.f, .30f, .17f, turn, main, accent, 13);
+            piece(mechCorner, 0.f, -.30f, .17f, 180.f + turn, main, accent, 13);
+            if (!lowDetail) {
+                piece(bevelInner, -.30f, 0.f, .18f, 135.f + turn, detail, main, 13);
+                piece(bevelInner, .30f, 0.f, .18f, 315.f + turn, detail, main, 13);
+                piece(mechTop, .18f * side, .18f, .11f, turn, accent, detail, 14);
+            }
+        } else if (style.find("cyberpunk") != std::string::npos) {
+            // Offset control core, data rails and terminal nodes.
+            piece(mech, -.06f * side, 0.f, .48f, 0.f, main, detail, 11);
+            piece(mechInner, .10f * side, .04f, .28f, 0.f, accent, main, 12);
+            piece(mechTop, .10f * side, .04f, .16f, 0.f, detail, accent, 13);
+            piece(bevelOuter, -.34f, .22f * side, .16f, 90.f, accent, detail, 13);
+            piece(bevelOuter, .34f, -.22f * side, .16f, 90.f, accent, detail, 13);
+            if (!lowDetail) {
+                piece(mechCorner, -.34f, -.25f * side, .13f, turn, detail, accent, 14);
+                piece(mechCorner, .34f, .25f * side, .13f, turn + 180.f, detail, accent, 14);
+                piece(mechTop, 0.f, .34f * side, .12f, 90.f, main, accent, 14);
+            }
+        } else if (style.find("minecraft") != std::string::npos) {
+            // Deliberate pixel-art medallion, not a uniform full-face checkerboard.
+            const int pixels[3][3] = {
+                {mechTop, mech, bevelOuter},
+                {mech, mechInner, mechTop},
+                {bevelOuter, mechTop, mech}
+            };
+            for (int px = -1; px <= 1; ++px) {
+                for (int py = -1; py <= 1; ++py) {
+                    if ((px == 0 && py == 0) || (lowDetail && ((px + py + variant) % 2 != 0))) continue;
+                    const float pxX = static_cast<float>(px) * .22f;
+                    const float pxY = static_cast<float>(py) * .22f;
+                    piece(pixels[py + 1][px + 1], pxX * side, pxY, .17f,
+                        ((px + py + variant) % 2) ? 0.f : 90.f,
+                        ((px + py) % 2) ? detail : main, accent, 12);
+                }
+            }
+            piece(mechInner, 0.f, 0.f, .25f, 0.f, accent, main, 13);
+            piece(mechTop, 0.f, 0.f, .12f, 0.f, detail, accent, 14);
+        } else if (style.find("fire") != std::string::npos) {
+            // Rising flame crest built from tapered, overlapping plates.
+            piece(bevelOuter, 0.f, .12f, .39f, 45.f, accent, main, 11);
+            piece(mechCorner, 0.f, .30f, .21f, 0.f, detail, accent, 12);
+            piece(bevelInner, -.20f * side, -.10f, .22f, -30.f * side, main, detail, 12);
+            piece(bevelInner, .20f * side, -.10f, .22f, 30.f * side, main, detail, 12);
+            if (!lowDetail) {
+                piece(mechTop, -.31f * side, -.27f, .14f, 25.f, detail, accent, 13);
+                piece(mechTop, .31f * side, -.27f, .14f, -25.f, detail, accent, 13);
+            }
+        } else if (style.find("ice") != std::string::npos) {
+            // Faceted frost crystal with a clear center and four long branches.
+            piece(bevelOuter, 0.f, 0.f, .38f, 45.f + turn, accent, main, 11);
+            piece(inner, 0.f, 0.f, .22f, 45.f + turn, detail, accent, 12);
+            piece(bevelInner, 0.f, .29f, .20f, turn, main, accent, 13);
+            piece(bevelInner, .29f, 0.f, .20f, 90.f + turn, main, accent, 13);
+            piece(bevelInner, 0.f, -.29f, .20f, 180.f + turn, main, accent, 13);
+            piece(bevelInner, -.29f, 0.f, .20f, 270.f + turn, main, accent, 13);
+            if (!lowDetail) {
+                piece(mechCorner, -.22f, .22f, .11f, turn, detail, main, 14);
+                piece(mechCorner, .22f, -.22f, .11f, turn + 180.f, detail, main, 14);
+            }
+        } else {
+            // Neon reactor: central core connected to offset corner terminals.
+            piece(mech, 0.f, 0.f, .44f, 0.f, main, detail, 11);
+            piece(mechInner, 0.f, 0.f, .28f, 0.f, accent, main, 12);
+            piece(mechTop, 0.f, 0.f, .15f, 45.f * variant, detail, accent, 13);
+            piece(mechTop, -.30f, 0.f, .13f, 90.f, accent, detail, 13);
+            piece(mechTop, .30f, 0.f, .13f, 90.f, accent, detail, 13);
+            if (!lowDetail) {
+                piece(mechCorner, -.27f, .25f * side, .12f, turn, detail, accent, 14);
+                piece(mechCorner, .27f, -.25f * side, .12f, turn + 180.f, detail, accent, 14);
+            }
+        }
+
+        // Feature preset changes the finish without flattening the composition.
+        if (!minimal && !lowDetail && (ornate || crystal || tech || feature.find("glow") != std::string::npos)) {
+            piece(bevelOuter, -.39f, 0.f, .105f, 45.f + turn, accent, detail, 15);
+            piece(bevelOuter, .39f, 0.f, .105f, 45.f + turn, accent, detail, 15);
+            if (ornate || crystal) {
+                piece(mechCorner, 0.f, -.39f, .105f, turn, detail, accent, 15);
+                piece(mechCorner, 0.f, .39f, .105f, 180.f + turn, detail, accent, 15);
+            }
+        }
+    }
 
     (void)count;
     
