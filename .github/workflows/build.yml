@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - v0.6.6v2-custom-sprite-blocks
 
 permissions:
   contents: read
