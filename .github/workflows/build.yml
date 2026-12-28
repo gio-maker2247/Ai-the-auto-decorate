@@ -40,9 +40,9 @@ jobs:
           )
           object_target = "add_library(${PROJECT_NAME} OBJECT ${SOURCES})"
           s = s.replace(object_target, object_target + chr(10) + "target_link_libraries(${PROJECT_NAME} geode-sdk)")
-          s = s.replace(
-              "add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)",
-              "# Geode SDK already added by the parent project."
+          s = "\\n".join(
+              line for line in s.splitlines()
+              if not line.strip().startswith("add_subdirectory($ENV{GEODE_SDK}")
           )
           start = s.find("if (PROJECT_IS_TOP_LEVEL)")
           if start >= 0:
@@ -52,6 +52,8 @@ jobs:
               s = s[:start] + s[end + len("endif()"):]
           s = s.replace("setup_geode_mod(${PROJECT_NAME})", "")
           s = s.replace("${CMAKE_SOURCE_DIR}/include", "${CMAKE_CURRENT_SOURCE_DIR}/include")
+          if "add_subdirectory($ENV{GEODE_SDK}" in s or "setup_geode_mod(" in s:
+              raise RuntimeError("API CMake still attempts to create a separate Geode mod")
           open(p, "w").write(s)
           PY
           # The editor-tab integration is optional; AUTO DECORATE creates objects directly.
