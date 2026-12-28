@@ -5,8 +5,7 @@ on:
   push:
     branches:
       - main
-      - v0.7.4-custom-sprites-enabled
-      - v0.7.4-custom-sprites-enabled
+      - v0.7.5-fix-custom-sprite-batching
 
 permissions:
   contents: read
@@ -88,6 +87,7 @@ jobs:
             rsvg-convert -w 256 -h 256 "$source" -o "resources/$name.png"
           done
           test "$(find resources -maxdepth 1 -name 'block-*.png' | wc -l)" -eq 16
+          ! grep -Fq '.setDisableBatchRender()' src/main.cpp
 
       - name: Build Geode mod
         id: build
@@ -97,7 +97,7 @@ jobs:
           target: Android64
           configure-args: -DCMAKE_UNITY_BUILD=OFF
 
-      - name: Validate single installable 0.7.4 Geode package
+      - name: Validate single installable 0.7.5 Geode package
         shell: bash
         run: |
           set -euo pipefail
@@ -106,18 +106,28 @@ jobs:
           unzip -tq "$PACKAGE"
           unzip -Z1 "$PACKAGE" | grep -Fxq 'mod.json'
           unzip -Z1 "$PACKAGE" | grep -Fxq 'ai.decorator.android64.so'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.7.4"'
+          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.7.5"'
           unzip -p "$PACKAGE" mod.json | grep -Fq '"early-load": true'
           unzip -p "$PACKAGE" mod.json | grep -Fq '"force-generation"'
           unzip -p "$PACKAGE" mod.json | grep -Fq '"disable-aa"'
           ! unzip -p "$PACKAGE" mod.json | grep -Fq 'glow12.custom-objects-api'
-          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.7.4-ANDROID64.geode"
-          test -s "AI-AUTO-DECORATOR-0.7.4-ANDROID64.geode"
+          test "$(unzip -Z1 "$PACKAGE" | grep -Ec '^resources/block-[^/]+\.png
+          test -s "AI-AUTO-DECORATOR-0.7.5-ANDROID64.geode"
 
       - name: Upload installable Geode package
         uses: actions/upload-artifact@v4
         with:
-          name: AI-AUTO-DECORATOR-0.7.4-ANDROID64-GEODE
-          path: AI-AUTO-DECORATOR-0.7.4-ANDROID64.geode
+          name: AI-AUTO-DECORATOR-0.7.5-ANDROID64-GEODE
+          path: AI-AUTO-DECORATOR-0.7.5-ANDROID64.geode
+          if-no-files-found: error
+          retention-days: 30)" -eq 16
+          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.7.5-ANDROID64.geode"
+          test -s "AI-AUTO-DECORATOR-0.7.5-ANDROID64.geode"
+
+      - name: Upload installable Geode package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-AUTO-DECORATOR-0.7.5-ANDROID64-GEODE
+          path: AI-AUTO-DECORATOR-0.7.5-ANDROID64.geode
           if-no-files-found: error
           retention-days: 30
