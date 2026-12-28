@@ -1,52 +1,35 @@
 {
   "geode": "6.2.0",
-  "gd": {
-    "win": "2.2091",
-    "android": "2.2091"
-  },
+  "gd": { "win": "2.2091", "android": "2.2091" },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.6.5",
+  "version": "0.6.6",
   "developer": "gio-maker2247",
-  "description": "Restored layered procedural block decoration with a visual in-editor STYLE and FEATURE panel; original gameplay blocks and collisions remain untouched.",
+  "description": "0.6.6: refined layered procedural neon decoration, editor STYLE/FEATURE panel, and safer no-touch accent objects. Original gameplay blocks and collision remain untouched.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
-      "description": "Choose the overall visual theme. The mod selects coordinated internal color channels.",
+      "description": "Choose the overall visual theme.",
       "type": "string",
       "default": "AI Neon",
-      "options": [
-        "AI Neon",
-        "Cyberpunk",
-        "Anime",
-        "Fantasy",
-        "Minecraft",
-        "Fire",
-        "Ice"
-      ]
+      "options": ["AI Neon", "Cyberpunk", "Anime", "Fantasy", "Minecraft", "Fire", "Ice"]
     },
     "feature-preset": {
       "name": "FEATURE",
       "description": "Choose the generated block treatment.",
       "type": "string",
       "default": "Glow",
-      "options": [
-        "Glow",
-        "Tech",
-        "Ornate",
-        "Crystal",
-        "Minimal"
-      ]
+      "options": ["Glow", "Tech", "Ornate", "Crystal", "Minimal"]
     },
     "low-detail": {
       "name": "Low Detail Mode",
-      "description": "Generate fewer decoration pieces for better performance on mobile.",
+      "description": "Generate fewer decoration pieces for better mobile performance.",
       "type": "bool",
       "default": false
     },
     "max-blocks-per-run": {
       "name": "Maximum Blocks Per Run",
-      "description": "Maximum selected solid blocks decorated in one operation. The default is tuned for Android.",
+      "description": "Maximum selected solid blocks decorated in one operation.",
       "type": "int",
       "default": 250,
       "min": 1,
