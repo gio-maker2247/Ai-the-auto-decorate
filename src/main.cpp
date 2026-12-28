@@ -52,89 +52,116 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
     const float sx = std::max(0.1f, source->m_scaleX);
     const float sy = std::max(0.1f, source->m_scaleY);
     const float rotation = source->getRotation();
-
-    // Whitelist contains only decorative block panels/corners: never hazards or portals.
-    constexpr int basePanel = 76;       // Mechanical Square
-    constexpr int bevelPanel = 70;      // Beveled Top Square
-    constexpr int innerPanel = 73;      // Beveled Inner Square
-    constexpr int topPanel = 77;        // Mechanical Top Square
-    constexpr int innerMechanical = 80; // Mechanical Inner Square
-    constexpr int cornerOuter = 71;     // Beveled Outer Corner
-    constexpr int cornerInner = 72;     // Beveled Inner Corner
-    constexpr int mechanicalOuter = 78; // Mechanical Outer Corner
-
+    constexpr int mech = 76, bevel = 70, inner = 73, mechTop = 77;
+    constexpr int mechInner = 80, bevelOuter = 71, bevelInner = 72, mechCorner = 78;
     const bool minimal = feature.find("minimal") != std::string::npos;
     const bool ornate = feature.find("ornate") != std::string::npos;
     const bool crystal = feature.find("crystal") != std::string::npos;
     const bool tech = feature.find("tech") != std::string::npos;
-    const int phase = variation % 4;
-    const float baseHue = palette.mainHue + phase * 3.f;
-    const float detailHue = palette.detailHue;
-    const float accentHue = palette.accentHue;
-    const float tileX = 15.f * sx;
-    const float tileY = 15.f * sy;
-
-    // Each STYLE category gets its own recognizable vanilla-object recipe.
-    // Feature presets still refine that recipe; they do not replace the style.
-    int outerId = bevelPanel;
-    int middleId = innerPanel;
-    int coreId = topPanel;
-    int frameId = innerMechanical;
-    int motifId = cornerInner;
-    float outerScale = 0.92f, middleScale = 0.74f, coreScale = 0.48f;
-    float motifRotation = rotation;
+    const float unitX = 15.f * sx, unitY = 15.f * sy;
+    const float main = palette.mainHue + (variation % 4) * 3.f;
+    const float detail = palette.detailHue, accent = palette.accentHue;
+    int count = 0;
+    auto piece = [&](int id, float ox, float oy, float scale, float angle,
+                     float h1, float h2, int z) {
+        appendObject(out,id,pos.x+ox*unitX,pos.y+oy*unitY,
+            sx*scale,sy*scale,rotation+angle,h1,h2,z);
+        ++count;
+    };
+    // Each theme has a different silhouette/layout, not merely a different
+    // selection of IDs inside the same concentric-square template.
     if (style.find("anime") != std::string::npos) {
-        outerId = 70; middleId = 73; coreId = 77; frameId = 72; motifId = 71;
-        middleScale = 0.80f; coreScale = 0.56f; motifRotation += 45.f;
+        // Emblem: bold center, four separated corner petals and side accents.
+        piece(bevel,0,0,.92f,0,main,detail,3);
+        piece(mechTop,0,0,.61f,0,detail,accent,4);
+        piece(bevelInner,0,0,.34f,0,accent,main,5);
+        if (!minimal) {
+            for (int x : {-1,1}) for (int y : {-1,1})
+                piece(bevelOuter,x*.36f,y*.36f,.20f,45,main,accent,6);
+            piece(mechCorner,-.40f,0,.17f,0,accent,detail,6);
+            piece(mechCorner,.40f,0,.17f,0,accent,detail,6);
+        }
     } else if (style.find("fantasy") != std::string::npos) {
-        outerId = 71; middleId = 72; coreId = 73; frameId = 78; motifId = 72;
-        outerScale = 0.88f; middleScale = 0.68f; coreScale = 0.42f;
-        motifRotation += 45.f;
+        // Crystal crest: diamond-oriented frame with four facet shards.
+        piece(bevelOuter,0,0,.91f,45,main,detail,3);
+        piece(bevelInner,0,0,.66f,45,detail,accent,4);
+        piece(inner,0,0,.39f,45,accent,main,5);
+        if (!minimal) {
+            piece(mechCorner,0,-.39f,.22f,0,main,accent,6);
+            piece(mechCorner,0,.39f,.22f,180,main,accent,6);
+            piece(bevelOuter,-.39f,0,.20f,90,accent,detail,6);
+            piece(bevelOuter,.39f,0,.20f,-90,accent,detail,6);
+            if (ornate || crystal) piece(bevelInner,0,0,.18f,45,detail,main,7);
+        }
     } else if (style.find("cyberpunk") != std::string::npos) {
-        outerId = 76; middleId = 80; coreId = 77; frameId = 78; motifId = 71;
-        middleScale = 0.76f; coreScale = 0.52f;
+        // Asymmetric circuit panel: offset core, rails and terminal nodes.
+        piece(mech,.0f,0,.94f,0,main,detail,3);
+        piece(mechInner,-.12f,.10f,.57f,0,detail,accent,4);
+        piece(mechTop,.16f,-.12f,.31f,0,accent,main,5);
+        if (!minimal) {
+            piece(mechCorner,-.39f,.34f,.19f,0,accent,detail,6);
+            piece(mechCorner,.39f,-.34f,.19f,180,accent,detail,6);
+            piece(bevelOuter,-.40f,-.28f,.14f,90,main,accent,6);
+            piece(bevelOuter,.40f,.28f,.14f,-90,main,accent,6);
+            if (tech) {
+                piece(mechTop,0,.40f,.12f,90,detail,accent,7);
+                piece(mechTop,0,-.40f,.12f,90,detail,accent,7);
+            }
+        }
     } else if (style.find("minecraft") != std::string::npos) {
-        outerId = 76; middleId = 77; coreId = 80; frameId = 71; motifId = 78;
-        outerScale = 0.94f; middleScale = 0.70f; coreScale = 0.44f;
+        // Pixel/grid tile: nine distinct square cells, not a nested frame.
+        const int cells[3][3]={{mech,mechTop,mech},{mechTop,mechInner,mechTop},{mech,mechTop,mech}};
+        for (int x=-1;x<=1;++x) for (int y=-1;y<=1;++y) {
+            const int id=cells[y+1][x+1];
+            const float hue=((x+y)&1)?detail:main;
+            piece(id,x*.29f,y*.29f,.25f,0,hue,(x==0&&y==0)?accent:detail,3+((x==0&&y==0)?2:0));
+        }
+        if (!minimal && (ornate || tech))
+            piece(bevelOuter,0,0,.94f,0,accent,detail,7);
     } else if (style.find("fire") != std::string::npos) {
-        outerId = 70; middleId = 71; coreId = 78; frameId = 72; motifId = 77;
-        middleScale = 0.72f; coreScale = 0.46f; motifRotation += 45.f;
+        // Rising stepped flame: stacked plates taper upward.
+        piece(bevel,0,-.16f,.91f,0,main,detail,3);
+        piece(bevelOuter,0,.13f,.64f,45,detail,accent,4);
+        piece(mechTop,0,.34f,.35f,0,accent,main,5);
+        if (!minimal) {
+            piece(bevelOuter,-.34f,-.30f,.24f,-25,main,accent,6);
+            piece(bevelOuter,.34f,-.30f,.24f,25,main,accent,6);
+            piece(mechCorner,0,.48f,.16f,0,accent,detail,7);
+            if (ornate) {
+                piece(mechCorner,-.19f,.10f,.13f,-35,detail,accent,7);
+                piece(mechCorner,.19f,.10f,.13f,35,detail,accent,7);
+            }
+        }
     } else if (style.find("ice") != std::string::npos) {
-        outerId = 73; middleId = 70; coreId = 72; frameId = 80; motifId = 71;
-        outerScale = 0.90f; middleScale = 0.72f; coreScale = 0.40f;
-    } else if (style.find("neon") != std::string::npos) {
-        outerId = 76; middleId = 70; coreId = 77; frameId = 80; motifId = 78;
-        middleScale = 0.78f; coreScale = 0.50f;
-    }
-
-    appendObject(out, basePanel, pos.x, pos.y, sx * outerScale, sy * outerScale,
-        rotation, baseHue, detailHue, 3);
-    appendObject(out, outerId, pos.x, pos.y, sx * middleScale, sy * middleScale,
-        rotation, detailHue, accentHue, 4);
-    appendObject(out, middleId, pos.x, pos.y, sx * coreScale, sy * coreScale,
-        rotation, accentHue, baseHue, 5);
-    if (!minimal) {
-        appendObject(out, feature.find("tech") != std::string::npos ? topPanel : frameId,
-            pos.x, pos.y, sx * 0.32f, sy * 0.32f, rotation,
-            baseHue, accentHue, 6);
-        appendObject(out, (crystal || style.find("fantasy") != std::string::npos) ? motifId : coreId,
-            pos.x, pos.y, sx * 0.19f, sy * 0.19f, motifRotation,
-            accentHue, detailHue, 7);
-    }
-
-    if (lowDetail || minimal) return;
-
-    const int cornerId = tech ? mechanicalOuter : motifId;
-    const float insetX = tileX * 0.43f;
-    const float insetY = tileY * 0.43f;
-    const float cornerScaleX = sx * (crystal ? 0.13f : 0.16f);
-    const float cornerScaleY = sy * (crystal ? 0.13f : 0.16f);
-    for (int ix : {-1, 1}) {
-        for (int iy : {-1, 1}) {
-            appendObject(out, cornerId, pos.x + ix * insetX, pos.y + iy * insetY,
-                cornerScaleX, cornerScaleY, rotation, accentHue, detailHue, 8);
+        // Frosted snowflake: six radial arms around a small crystal center.
+        piece(inner,0,0,.52f,45,main,detail,3);
+        piece(bevelOuter,0,0,.25f,45,accent,main,5);
+        if (!minimal) {
+            for (int i=0;i<4;++i) {
+                const float angle=static_cast<float>(i)*90.f;
+                const float dx=(i==0?0.f:(i==1?.36f:(i==2?0.f:-.36f)));
+                const float dy=(i==0?.36f:(i==1?0.f:(i==2?-.36f:0.f)));
+                piece(bevel,dx,dy,.25f,angle,detail,accent,4);
+                piece(mechCorner,dx*1.35f,dy*1.35f,.13f,angle,accent,main,6);
+            }
+            if (crystal) piece(inner,0,0,.16f,45,detail,accent,7);
+        }
+    } else {
+        // Neon: centered double frame with four bright corner terminals.
+        piece(mech,0,0,.94f,0,main,detail,3);
+        piece(bevel,0,0,.72f,0,detail,accent,4);
+        piece(mechTop,0,0,.43f,0,accent,main,5);
+        if (!minimal) {
+            for (int x : {-1,1}) for (int y : {-1,1})
+                piece(mechCorner,x*.37f,y*.37f,.18f,45,accent,detail,6);
+            if (tech) {
+                piece(mechInner,-.39f,0,.12f,90,detail,accent,7);
+                piece(mechInner,.39f,0,.12f,90,detail,accent,7);
+            }
         }
     }
+    (void)count;
+    (void)lowDetail;
 }
 
 }
