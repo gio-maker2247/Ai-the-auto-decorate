@@ -18,13 +18,19 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
-# The API is fetched by the CI workflow; expose its public headers to this build.
-if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/CustomObjectsAPI/include")
+# Build the matching Custom Objects API from source for this exact
+# Geode/GD toolchain. This provides both its headers and Android64 binary.
+if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/CustomObjectsAPI/CMakeLists.txt")
     target_include_directories(${PROJECT_NAME} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/external/CustomObjectsAPI/include"
     )
+    add_subdirectory(
+        "${CMAKE_CURRENT_SOURCE_DIR}/external/CustomObjectsAPI"
+        "${CMAKE_CURRENT_BINARY_DIR}/custom-objects-api"
+    )
+    target_link_libraries(${PROJECT_NAME} PRIVATE CustomObjectsAPI)
+else()
+    message(FATAL_ERROR "Custom Objects API source is required for custom sprite blocks")
 endif()
 
-setup_geode_mod(${PROJECT_NAME}
-    EXTERNALS glow12.custom-objects-api:1.0.0-beta.1
-)
+setup_geode_mod(${PROJECT_NAME})
