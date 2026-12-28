@@ -118,8 +118,8 @@ jobs:
               textures = [n for n in names if re.fullmatch(r"(?:.*/)?block-[^/]+\.png", n)]
               print(f"Found {len(textures)} packaged custom block textures:")
               print("\\n".join(textures))
-              if len(textures) != 16:
-                  raise SystemExit(f"Expected 16 custom block textures, found {len(textures)}")
+              if len(textures) != 48:
+                  raise SystemExit(f"Expected 48 packaged texture variants (16 designs × 3 resolutions), found {len(textures)}")
           PY
           cp "$PACKAGE" "AI-AUTO-DECORATOR-0.7.5-ANDROID64.geode"
           test -s "AI-AUTO-DECORATOR-0.7.5-ANDROID64.geode"
