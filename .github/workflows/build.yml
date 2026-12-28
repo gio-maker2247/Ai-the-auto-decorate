@@ -1,4 +1,4 @@
-name: Build AI AUTO DECORATOR Android64
+name: Build AI AUTO DECORATOR Android64 - API diagnostic
 
 on:
   workflow_dispatch:
@@ -7,6 +7,7 @@ on:
       - main
       - v0.6.6v2-custom-sprite-blocks
       - v0.7.1-startup-crash-fix
+      - v0.7.3-api-no-textures-diagnostic
 
 permissions:
   contents: read
@@ -76,19 +77,6 @@ jobs:
           test -f external/CustomObjectsAPI/src/hooks/GameObject.cpp
           ! test -f external/CustomObjectsAPI/src/hooks/EditorUI.cpp
 
-      - name: Convert custom SVG block designs into game textures
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
-          mkdir -p resources
-          for source in resources/*.svg; do
-            name=$(basename "$source" .svg)
-            rsvg-convert -w 256 -h 256 "$source" -o "resources/$name.png"
-          done
-          test "$(find resources -maxdepth 1 -name 'block-*.png' | wc -l)" -eq 16
-
       - name: Build Geode mod
         id: build
         uses: geode-sdk/build-geode-mod@main
@@ -97,7 +85,7 @@ jobs:
           target: Android64
           configure-args: -DCMAKE_UNITY_BUILD=OFF
 
-      - name: Validate single installable 0.7.1 Geode package
+      - name: Validate single installable 0.7.3 API diagnostic package
         shell: bash
         run: |
           set -euo pipefail
@@ -106,13 +94,22 @@ jobs:
           unzip -tq "$PACKAGE"
           unzip -Z1 "$PACKAGE" | grep -Fxq 'mod.json'
           unzip -Z1 "$PACKAGE" | grep -Fxq 'ai.decorator.android64.so'
-          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.7.1"'
+          unzip -p "$PACKAGE" mod.json | grep -Fq '"version": "0.7.3"'
           unzip -p "$PACKAGE" mod.json | grep -Fq '"early-load": true'
           unzip -p "$PACKAGE" mod.json | grep -Fq '"force-generation"'
           unzip -p "$PACKAGE" mod.json | grep -Fq '"disable-aa"'
           ! unzip -p "$PACKAGE" mod.json | grep -Fq 'glow12.custom-objects-api'
-          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.7.1-ANDROID64.geode"
-          test -s "AI-AUTO-DECORATOR-0.7.1-ANDROID64.geode"
+          ! unzip -Z1 "$PACKAGE" | grep -Eq '^resources/.*\.png
+
+      - name: Upload API diagnostic Geode package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-AUTO-DECORATOR-0.7.3-ANDROID64-API-DIAGNOSTIC
+          path: AI-AUTO-DECORATOR-0.7.3-ANDROID64-API-DIAGNOSTIC.geode
+          if-no-files-found: error
+          retention-days: 30
+          cp "$PACKAGE" "AI-AUTO-DECORATOR-0.7.3-ANDROID64-API-DIAGNOSTIC.geode"
+          test -s "AI-AUTO-DECORATOR-0.7.3-ANDROID64-API-DIAGNOSTIC.geode"
 
       - name: Upload installable Geode package
         uses: actions/upload-artifact@v4
