@@ -51,7 +51,7 @@ static void appendObject(std::ostringstream& out, int id, float x, float y,
     out << ";";
 }
 static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
-    const Palette& palette, const std::string& rawStyle, const std::string& rawFeature, bool lowDetail, int variation) {
+    const Palette& palette, const std::string& rawStyle, const std::string& rawFeature, bool lowDetail, bool interiorDecoration, int variation) {
     const auto style = lower(rawStyle);
     const auto feature = lower(rawFeature);
     const auto pos = source->getPosition();
@@ -200,10 +200,54 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
             piece(inner,0,0,.14f,45,accent,main,8);
         }
     }
-    // Interior surface treatment: small vanilla panel pieces sit INSIDE the
-    // block face, so the center is decorated too (not only the perimeter).
-    // Low Detail keeps a compact center motif; all modes preserve gameplay.
-    if (style.find("anime") != std::string::npos) {
+    // Full-face treatment: a 5x5 mosaic of small vanilla panel elements fills
+    // the visible face of the block. Each style uses its own tile rhythm and
+    // palette roles, so the result reads as a designed block, not just a rim.
+    if (interiorDecoration) {
+        for (int gx = -2; gx <= 2; ++gx) {
+            for (int gy = -2; gy <= 2; ++gy) {
+                if (lowDetail && ((gx + gy) % 2 != 0)) continue;
+                const int ring = std::max(std::abs(gx), std::abs(gy));
+                const bool center = gx == 0 && gy == 0;
+                const bool diagonal = std::abs(gx) == std::abs(gy);
+                int tile = mechTop;
+                float hueA = main, hueB = detail;
+                float angle = 0.f;
+                if (style.find("anime") != std::string::npos) {
+                    tile = center ? inner : (diagonal ? mechCorner : bevelInner);
+                    hueA = center ? accent : ((ring % 2) ? main : detail);
+                    hueB = accent; angle = diagonal ? 45.f : 0.f;
+                } else if (style.find("fantasy") != std::string::npos) {
+                    tile = center ? bevelOuter : (diagonal ? bevelInner : inner);
+                    hueA = center ? accent : detail; hueB = main; angle = 45.f;
+                } else if (style.find("cyberpunk") != std::string::npos) {
+                    tile = center ? mechInner : ((gx == 0 || gy == 0) ? mechTop : mechCorner);
+                    hueA = ((gx + gy) & 1) ? accent : detail; hueB = main;
+                    angle = gx == 0 ? 90.f : 0.f;
+                } else if (style.find("minecraft") != std::string::npos) {
+                    tile = ((gx + gy) & 1) ? mechTop : mech;
+                    hueA = ((gx + gy) & 1) ? detail : main; hueB = center ? accent : detail;
+                } else if (style.find("fire") != std::string::npos) {
+                    tile = (gy > 0 && std::abs(gx) <= 1) ? mechCorner : (center ? mechTop : bevel);
+                    hueA = gy > 0 ? accent : main; hueB = detail;
+                    angle = gx < 0 ? -18.f : (gx > 0 ? 18.f : 0.f);
+                } else if (style.find("ice") != std::string::npos) {
+                    tile = (gx == 0 || gy == 0) ? inner : bevelInner;
+                    hueA = center ? accent : detail; hueB = main; angle = 45.f;
+                } else {
+                    tile = center ? mechInner : ((ring == 2) ? mechCorner : mechTop);
+                    hueA = center ? accent : ((ring % 2) ? detail : main);
+                    hueB = detail; angle = diagonal ? 45.f : 0.f;
+                }
+                const float tileScale = lowDetail ? .18f : .155f;
+                piece(tile, gx * .325f, gy * .325f, tileScale, angle, hueA, hueB,
+                    center ? 11 : 10);
+            }
+        }
+    }
+    // Interior surface treatment: a theme emblem and supporting detail sit
+    // over the face mosaic. This entire layer is controlled by the ON/OFF setting.
+    if (interiorDecoration && style.find("anime") != std::string::npos) {
         piece(inner,0,0,.15f,0,accent,detail,9);
         if (!lowDetail) {
             piece(mechCorner,-.17f,-.15f,.105f,45,main,accent,9);
@@ -211,7 +255,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
             piece(mechCorner,-.17f,.15f,.105f,-45,main,accent,9);
             piece(mechCorner,.17f,.15f,.105f,-135,main,accent,9);
         }
-    } else if (style.find("fantasy") != std::string::npos) {
+    } else if (interiorDecoration && style.find("fantasy") != std::string::npos) {
         piece(bevelInner,0,0,.18f,45,accent,main,9);
         if (!lowDetail) {
             piece(inner,-.17f,0,.105f,45,detail,accent,9);
@@ -219,7 +263,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
             piece(inner,0,-.17f,.105f,45,detail,accent,9);
             piece(inner,0,.17f,.105f,45,detail,accent,9);
         }
-    } else if (style.find("cyberpunk") != std::string::npos) {
+    } else if (interiorDecoration && style.find("cyberpunk") != std::string::npos) {
         piece(mechTop,0,0,.19f,0,accent,main,9);
         if (!lowDetail) {
             for (int x : {-1,1}) {
@@ -227,21 +271,21 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
                 piece(mechCorner,x*.17f,.15f,.085f,0,accent,main,10);
             }
         }
-    } else if (style.find("minecraft") != std::string::npos) {
+    } else if (interiorDecoration && style.find("minecraft") != std::string::npos) {
         const int pixels[3][3]={{mech,mechTop,mech},{mechTop,mechInner,mechTop},{mech,mechTop,mech}};
         for (int x=-1;x<=1;++x) for (int y=-1;y<=1;++y) {
             if (lowDetail && (x!=0 || y!=0)) continue;
             piece(pixels[y+1][x+1],x*.17f,y*.17f,.095f,0,
                 ((x+y)&1)?detail:main,(x==0&&y==0)?accent:detail,9);
         }
-    } else if (style.find("fire") != std::string::npos) {
+    } else if (interiorDecoration && style.find("fire") != std::string::npos) {
         piece(mechTop,0,0,.17f,0,accent,main,9);
         if (!lowDetail) {
             piece(bevelInner,-.15f,-.10f,.105f,-25,main,detail,9);
             piece(bevelInner,.15f,-.10f,.105f,25,main,detail,9);
             piece(bevelOuter,0,.17f,.10f,45,detail,accent,10);
         }
-    } else if (style.find("ice") != std::string::npos) {
+    } else if (interiorDecoration && style.find("ice") != std::string::npos) {
         piece(inner,0,0,.16f,45,accent,main,9);
         if (!lowDetail) {
             piece(bevelInner,0,-.17f,.10f,45,detail,accent,9);
@@ -249,7 +293,7 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
             piece(bevelInner,0,.17f,.10f,45,detail,accent,9);
             piece(bevelInner,-.17f,0,.10f,45,detail,accent,9);
         }
-    } else {
+    } else if (interiorDecoration) {
         // Neon surface: a compact five-node circuit inside the inner frame.
         piece(mechTop,0,0,.16f,0,accent,main,9);
         if (!lowDetail) {
@@ -258,6 +302,8 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
             piece(mechCorner,0,-.17f,.09f,45,detail,accent,9);
             piece(mechCorner,0,.17f,.09f,45,detail,accent,9);
         }
+    }
+
     }
 
     (void)count;
