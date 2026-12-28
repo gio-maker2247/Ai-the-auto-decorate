@@ -6,9 +6,9 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "developer": "gio-maker2247",
-  "description": "0.8.2: cohesive decorated blocks built only from safe vanilla block panels, with embedded per-object HSV theme colors. No hazards, spikes, portals, or gameplay changes.",
+  "description": "0.8.3: each visual style has its own distinct vanilla-object block silhouette and layout built only from safe vanilla block panels, with embedded per-object HSV theme colors. No hazards, spikes, portals, or gameplay changes.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
