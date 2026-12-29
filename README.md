@@ -1,14 +1,15 @@
-# AI AUTO DECORATOR 0.8.7
+# AI AUTO DECORATOR 0.8.8
 
 Android64 Geode mod for Geometry Dash 2.2091 / Geode 6.2.0.
 
-## 0.8.7 — Layered block compositions
+## 0.8.8 — Block, ramp and spike decoration
 
-- Replaces the repetitive 5x5 interior tile carpet with authored-looking, layered compositions.
+- Keeps the layered, theme-specific block compositions from 0.8.7.
+- Adds separate shape-aware decoration for ramps and spikes, using the same selected theme and feature preset.
 - Each theme gets its own focal emblem, structural framing, side details and decorative finish.
 - Four arrangement variations reduce the repeated-stamp look across selected blocks.
 - Keeps **Interior Block Decoration** ON/OFF (default: ON). OFF leaves only perimeter/theme decoration.
-- Preserves original gameplay blocks and collision; generated visual layers use existing vanilla decorative pieces.
+- Preserves original gameplay objects and collision; generated visual layers use existing vanilla decorative pieces.
 - Supports AI Neon, Cyberpunk, Anime, Fantasy, Minecraft, Fire, and Ice themes.
 
 ## Build
