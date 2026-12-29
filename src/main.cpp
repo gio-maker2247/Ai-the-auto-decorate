@@ -1,6 +1,8 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <algorithm>
+#include <cmath>
+#include <Geode/ObjectIDs.hpp>
 #include <cctype>
 #include <iomanip>
 #include <sstream>
@@ -320,6 +322,113 @@ static void appendDecoratedBlock(std::ostringstream& out, GameObject* source,
     
 }
 
+
+static bool isSpikeObject(GameObject* object) {
+    if (!object || object->m_objectType != GameObjectType::Hazard) return false;
+    switch (object->m_objectID) {
+        case ObjectID::BlackGradientSpike:
+        case ObjectID::HalfBlackGradientSpike:
+        case ObjectID::SmallBlackGradientSpike:
+        case ObjectID::InvisibleSpike:
+        case ObjectID::SmallInvisibleSpike:
+        case ObjectID::FakeBlackSpike:
+        case ObjectID::IceSpike:
+        case ObjectID::HalfIceSpike:
+        case ObjectID::SmallIceSpike:
+            return true;
+        default:
+            return false;
+    }
+}
+static void appendDecoratedShape(std::ostringstream& out, GameObject* source,
+    const Palette& palette, const std::string& rawStyle, const std::string& rawFeature,
+    bool lowDetail, bool interiorDecoration, bool ramp, int variation) {
+    const auto style = lower(rawStyle);
+    const auto feature = lower(rawFeature);
+    const auto pos = source->getPosition();
+    const float sx = std::max(0.1f, source->m_scaleX);
+    const float sy = std::max(0.1f, source->m_scaleY);
+    const float rotation = source->getRotation();
+    constexpr int mech = 76, bevel = 70, inner = 73, mechTop = 77;
+    constexpr int mechInner = 80, bevelOuter = 71, bevelInner = 72, mechCorner = 78;
+    const float unitX = 15.f * sx, unitY = 15.f * sy;
+    const float main = palette.mainHue + (variation % 4) * 3.f;
+    const float detail = palette.detailHue, accent = palette.accentHue;
+    const bool minimal = feature.find("minimal") != std::string::npos;
+    const bool ornate = feature.find("ornate") != std::string::npos;
+    const bool crystal = feature.find("crystal") != std::string::npos;
+    const bool tech = feature.find("tech") != std::string::npos;
+    const float radians = rotation * 3.14159265358979323846f / 180.f;
+    const float cs = std::cos(radians), sn = std::sin(radians);
+    auto piece = [&](int id, float ox, float oy, float scale, float angle,
+                     float h1, float h2, int z) {
+        const float localX = ox * unitX, localY = oy * unitY;
+        const float worldX = localX * cs - localY * sn;
+        const float worldY = localX * sn + localY * cs;
+        appendObject(out, id, pos.x + worldX, pos.y + worldY,
+            sx * scale, sy * scale, rotation + angle, h1, h2, z);
+    };
+
+    if (ramp) {
+        // Ramp composition follows the diagonal face instead of stamping a square block motif.
+        piece(bevelOuter, -.34f, -.25f, .34f, -35.f, main, detail, 3);
+        piece(mechTop, -.10f, -.08f, .31f, -35.f, detail, accent, 4);
+        piece(bevelInner, .16f, .09f, .28f, -35.f, accent, main, 5);
+        if (!lowDetail && !minimal) {
+            piece(mechCorner, -.39f, -.30f, .14f, -35.f, accent, detail, 6);
+            piece(mechCorner, .37f, .25f, .14f, -35.f, accent, detail, 6);
+            piece(bevelOuter, .38f, .27f, .16f, -35.f, detail, accent, 7);
+        }
+        if (style.find("fantasy") != std::string::npos || style.find("ice") != std::string::npos) {
+            piece(inner, .02f, .02f, .20f, 45.f, accent, main, 7);
+        } else if (style.find("cyberpunk") != std::string::npos || style.find("minecraft") != std::string::npos) {
+            piece(mech, -.23f, -.16f, .16f, -35.f, main, accent, 7);
+            piece(mech, .25f, .17f, .16f, -35.f, main, accent, 7);
+        } else {
+            piece(mechTop, .02f, .02f, .19f, -35.f, accent, detail, 7);
+        }
+        if (interiorDecoration && !minimal) {
+            piece(mechInner, .02f, .02f, .25f, -35.f, detail, accent, 8);
+            if (!lowDetail) piece(mechCorner, -.10f, -.08f, .10f, 0.f, accent, main, 9);
+        }
+    } else {
+        // Spike composition: a central crest with paired details kept inside the spike footprint.
+        piece(bevelOuter, 0.f, -.10f, .52f, 0.f, main, detail, 3);
+        piece(mechTop, 0.f, .12f, .31f, 0.f, detail, accent, 4);
+        piece(bevelInner, 0.f, .27f, .18f, 45.f, accent, main, 5);
+        if (!lowDetail && !minimal) {
+            piece(mechCorner, -.27f, -.19f, .17f, -25.f, accent, detail, 6);
+            piece(mechCorner, .27f, -.19f, .17f, 25.f, accent, detail, 6);
+            piece(bevel, -.15f, .03f, .13f, -25.f, detail, accent, 7);
+            piece(bevel, .15f, .03f, .13f, 25.f, detail, accent, 7);
+        }
+        if (style.find("fantasy") != std::string::npos || style.find("ice") != std::string::npos) {
+            piece(inner, 0.f, .04f, .22f, 45.f, accent, main, 7);
+        } else if (style.find("cyberpunk") != std::string::npos || style.find("minecraft") != std::string::npos) {
+            piece(mech, 0.f, -.15f, .20f, 0.f, main, accent, 7);
+        } else {
+            piece(mechTop, 0.f, -.02f, .19f, 0.f, accent, detail, 7);
+        }
+        if (interiorDecoration && !minimal) {
+            piece(mechInner, 0.f, -.04f, .24f, 0.f, detail, accent, 8);
+            if (!lowDetail) piece(mechCorner, 0.f, .22f, .10f, 45.f, accent, main, 9);
+        }
+    }
+
+    // Reuse the selected feature finish on both ramps and spikes.
+    if (!lowDetail && !minimal) {
+        if (feature.find("glow") != std::string::npos) {
+            piece(bevelOuter, ramp ? -.30f : -.22f, ramp ? -.22f : -.16f, .12f, 45.f, accent, detail, 10);
+            piece(bevelOuter, ramp ? .30f : .22f, ramp ? .22f : -.16f, .12f, 45.f, accent, detail, 10);
+        } else if (tech) {
+            piece(mechTop, ramp ? -.25f : -.20f, ramp ? -.18f : -.12f, .10f, 90.f, detail, accent, 10);
+            piece(mechTop, ramp ? .25f : .20f, ramp ? .18f : -.12f, .10f, 90.f, detail, accent, 10);
+        } else if (ornate || crystal) {
+            piece(bevelInner, ramp ? .28f : 0.f, ramp ? .19f : .30f, .12f, 45.f, detail, accent, 10);
+        }
+    }
+}
+
 }
 // Real in-editor settings window. Every choice is saved immediately to Geode settings.
 class AIADSettingsPanel : public CCLayerColor {
@@ -440,19 +549,27 @@ class $modify(AIAD_EditorUI, EditorUI) {
         const auto palette=ai_decorator::paletteFor(style);
         std::ostringstream data; int processed=0;
         for(auto object:CCArrayExt<GameObject*>(selected)) {
-            if(!object || object->m_objectType!=GameObjectType::Solid || processed>=limit) continue;
-            // Preserve the original gameplay block. Decoration is created
-            // as separate objects to avoid unsafe color-channel access.
-            ai_decorator::appendDecoratedBlock(data,object,palette,style,feature,low,interior,processed);
+            if(!object || processed>=limit) continue;
+            const bool isBlock = object->m_objectType == GameObjectType::Solid;
+            const bool isRamp = object->m_objectType == GameObjectType::Slope;
+            const bool isSpike = ai_decorator::isSpikeObject(object);
+            if(!isBlock && !isRamp && !isSpike) continue;
+            // Keep the original gameplay object and collision unchanged.
+            // Only separate vanilla decorative pieces are generated around it.
+            if (isBlock) {
+                ai_decorator::appendDecoratedBlock(data,object,palette,style,feature,low,interior,processed);
+            } else {
+                ai_decorator::appendDecoratedShape(data,object,palette,style,feature,low,interior,isRamp,processed);
+            }
             ++processed;
         }
-        if(!processed) { FLAlertLayer::create("AI AUTO DECORATOR","NO SUPPORTED SOLID BLOCKS FOUND","OK")->show(); return; }
+        if(!processed) { FLAlertLayer::create("AI AUTO DECORATOR","NO SUPPORTED BLOCKS, RAMPS OR SPIKES FOUND","OK")->show(); return; }
         auto generated=m_editorLayer->createObjectsFromString(data.str(),false,false);
         if(!generated || !generated->count()) { FLAlertLayer::create("AI AUTO DECORATOR","DECORATION FAILED - NO DECORATION PIECES WERE CREATED","OK")->show(); return; }
         for(auto object:CCArrayExt<GameObject*>(generated)) if(object) {
             object->m_isDecoration=true; object->m_isDecoration2=true; object->m_isNoTouch=true;
         }
         FLAlertLayer::create("AI AUTO DECORATOR",
-            fmt::format("AI STYLE APPLIED\n\nBlocks styled: {}\nDecoration layers: {}\nSTYLE: {}\nFEATURE: {}\n\nOriginal blocks and collisions are untouched. Generated pieces are decoration-only.",processed,generated->count(),style,feature),"OK")->show();
+            fmt::format("AI STYLE APPLIED\n\nObjects styled: {}\nDecoration layers: {}\nSTYLE: {}\nFEATURE: {}\n\nOriginal blocks and collisions are untouched. Generated pieces are decoration-only.",processed,generated->count(),style,feature),"OK")->show();
     }
 };
