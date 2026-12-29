@@ -6,9 +6,9 @@
   },
   "id": "ai.decorator",
   "name": "AI AUTO DECORATOR",
-  "version": "0.8.7",
+  "version": "0.8.8",
   "developer": "gio-maker2247",
-  "description": "0.8.7: layered, style-specific authored-looking block compositions with an Interior Block Decoration ON/OFF setting. Uses vanilla decorative pieces; original gameplay blocks and collisions remain untouched.",
+  "description": "0.8.8: layered theme-specific decoration for solid blocks, ramps and spikes. Uses vanilla decorative pieces; original gameplay objects and collisions remain untouched.",
   "settings": {
     "style-prompt": {
       "name": "STYLE",
